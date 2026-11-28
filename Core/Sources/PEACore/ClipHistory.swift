@@ -2,8 +2,9 @@ import Foundation
 
 /// Clipboard history plus the paste stack.
 ///
-/// - `items` is the full history, newest first, capped at `capacity`. It is
-///   what gets searched and synced.
+/// - `items` is the full history, newest first. It is what gets searched and
+///   synced. `capacity` caps the unpinned items; pinned ones don't count
+///   toward it and "forget after" skips them.
 /// - `stack` is the local paste stack: ids of things copied on *this* Mac that
 ///   haven't been pasted with ⇧⌘V yet. Items synced in from other devices are
 ///   added to history but not to the stack. Copying after a pause of
@@ -51,16 +52,22 @@ public struct ClipHistory: Codable, Equatable, Sendable {
         return id.flatMap(item)
     }
 
+    /// Pinned items in the order they were pinned, so each keeps its place.
+    public var pinned: [ClipItem] {
+        items.filter(\.isPinned).sorted { ($0.pinnedAt!, $0.id.uuidString) < ($1.pinnedAt!, $1.id.uuidString) }
+    }
+
     /// All query terms must appear (case- and diacritic-insensitive).
-    /// Sensitive items are never matched by a non-empty query.
+    /// Sensitive items are never matched by a non-empty query. Pinned items
+    /// come first, in pin order, then the rest newest first.
     public func search(_ query: String) -> [ClipItem] {
         let terms = query.split(whereSeparator: \.isWhitespace).map(String.init)
-        guard !terms.isEmpty else { return items }
-        return items.filter { item in
-            !item.isSensitive && terms.allSatisfy {
+        func matches(_ item: ClipItem) -> Bool {
+            terms.isEmpty || (!item.isSensitive && terms.allSatisfy {
                 item.text.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-            }
+            })
         }
+        return pinned.filter(matches) + items.filter { !$0.isPinned && matches($0) }
     }
 
     // MARK: Local changes
@@ -87,6 +94,10 @@ public struct ClipHistory: Codable, Equatable, Sendable {
                 // A later copy that looks like a secret wins, and the cloud
                 // copy of the earlier normal item has to go.
                 if !existing.isSensitive { delta.delete(existing.id) }
+                if existing.isPinned {
+                    existing.pinnedAt = nil
+                    existing.pinChangedAt = now
+                }
                 existing.isSensitive = true
                 existing.expiresAt = expiresAt
                 existing.html = nil
@@ -177,6 +188,22 @@ public struct ClipHistory: Codable, Equatable, Sendable {
         return item.isSensitive ? SyncDelta() : SyncDelta(saved: [id])
     }
 
+    /// Pin or unpin one item. Sensitive items can't be pinned: they are
+    /// memory-only and expire.
+    @discardableResult
+    public mutating func setPinned(_ id: UUID, _ pinned: Bool, now: Date = Date()) -> SyncDelta {
+        guard let index = items.firstIndex(where: { $0.id == id }),
+              !items[index].isSensitive,
+              items[index].isPinned != pinned
+        else { return SyncDelta() }
+        items[index].pinnedAt = pinned ? now : nil
+        items[index].pinChangedAt = now
+        var delta = SyncDelta(saved: [id])
+        // Unpinning can push the history over its limit again.
+        if !pinned { delta.formUnion(evictOverflow()) }
+        return delta
+    }
+
     @discardableResult
     public mutating func delete(_ ids: Set<UUID>) -> SyncDelta {
         var delta = SyncDelta()
@@ -189,18 +216,19 @@ public struct ClipHistory: Codable, Equatable, Sendable {
         return delta
     }
 
+    /// Clear History. Pinned items stay unless `keepingPinned` is false.
     @discardableResult
-    public mutating func removeAll() -> SyncDelta {
-        delete(Set(items.map(\.id)))
+    public mutating func removeAll(keepingPinned: Bool = true) -> SyncDelta {
+        delete(Set(items.lazy.filter { !keepingPinned || !$0.isPinned }.map(\.id)))
     }
 
     /// Drops sensitive items past their expiry and, if `olderThan` is set,
-    /// anything not used since then.
+    /// anything not used since then that isn't pinned.
     @discardableResult
     public mutating func purgeExpired(now: Date = Date(), olderThan cutoff: Date? = nil) -> SyncDelta {
         let expired = items.filter { item in
             if let expiry = item.expiresAt, expiry <= now { return true }
-            if let cutoff, item.lastUsedAt < cutoff { return true }
+            if let cutoff, !item.isPinned, item.lastUsedAt < cutoff { return true }
             return false
         }
         return expired.isEmpty ? SyncDelta() : delete(Set(expired.map(\.id)))
@@ -223,10 +251,15 @@ public struct ClipHistory: Codable, Equatable, Sendable {
         id: UUID,
         text: String,
         createdAt: Date,
-        lastUsedAt: Date
+        lastUsedAt: Date,
+        pinnedAt: Date? = nil,
+        pinChangedAt: Date? = nil
     ) -> SyncDelta {
         var delta = SyncDelta()
-        var incoming = ClipItem(id: id, text: text, createdAt: createdAt, lastUsedAt: lastUsedAt)
+        var incoming = ClipItem(
+            id: id, text: text, createdAt: createdAt, lastUsedAt: lastUsedAt,
+            pinnedAt: pinnedAt, pinChangedAt: pinChangedAt
+        )
 
         if let index = items.firstIndex(where: { $0.id == id }) {
             let local = items.remove(at: index)
@@ -239,8 +272,9 @@ public struct ClipHistory: Codable, Equatable, Sendable {
             incoming.createdAt = min(local.createdAt, createdAt)
             incoming.lastUsedAt = max(local.lastUsedAt, lastUsedAt)
             carryRichText(from: local, onto: &incoming)
+            let localPinWon = mergePin(from: local, onto: &incoming)
             insertSorted(incoming)
-            if incoming.lastUsedAt != lastUsedAt || incoming.createdAt != createdAt {
+            if incoming.lastUsedAt != lastUsedAt || incoming.createdAt != createdAt || localPinWon {
                 delta.save(id) // we know something newer than the server
             }
         } else if let index = items.firstIndex(where: { $0.text == text }) {
@@ -255,14 +289,17 @@ public struct ClipHistory: Codable, Equatable, Sendable {
                 id: local.id.uuidString < id.uuidString ? local.id : id,
                 text: text,
                 createdAt: min(local.createdAt, createdAt),
-                lastUsedAt: max(local.lastUsedAt, lastUsedAt)
+                lastUsedAt: max(local.lastUsedAt, lastUsedAt),
+                pinnedAt: pinnedAt,
+                pinChangedAt: pinChangedAt
             )
             carryRichText(from: local, onto: &merged)
+            let localPinWon = mergePin(from: local, onto: &merged)
             insertSorted(merged)
             if let stackIndex = stack.firstIndex(of: local.id) { stack[stackIndex] = merged.id }
             let loser = merged.id == id ? local.id : id
             delta.delete(loser)
-            if merged.id != id || merged.lastUsedAt != lastUsedAt || merged.createdAt != createdAt {
+            if merged.id != id || merged.lastUsedAt != lastUsedAt || merged.createdAt != createdAt || localPinWon {
                 delta.save(merged.id)
             }
         } else {
@@ -308,14 +345,29 @@ public struct ClipHistory: Codable, Equatable, Sendable {
         item.rtf = local.rtf
     }
 
+    /// `item` carries the cloud's pin state. The later pin change wins.
+    /// Returns true when the local state won and differs from the cloud's,
+    /// so it has to be pushed.
+    private func mergePin(from local: ClipItem, onto item: inout ClipItem) -> Bool {
+        let localChange = local.pinChangedAt ?? .distantPast
+        let remoteChange = item.pinChangedAt ?? .distantPast
+        guard localChange > remoteChange else { return false }
+        let differs = local.pinnedAt != item.pinnedAt
+        item.pinnedAt = local.pinnedAt
+        item.pinChangedAt = local.pinChangedAt
+        return differs
+    }
+
     private mutating func insertSorted(_ item: ClipItem) {
         let index = items.firstIndex { $0.lastUsedAt < item.lastUsedAt } ?? items.endIndex
         items.insert(item, at: index)
     }
 
+    /// Drops the oldest unpinned items past `capacity`. Pinned ones don't count.
     private mutating func evictOverflow() -> SyncDelta {
         guard items.count > capacity else { return SyncDelta() }
-        let evicted = items[capacity...]
-        return delete(Set(evicted.map(\.id)))
+        let unpinned = items.lazy.filter { !$0.isPinned }
+        guard unpinned.count > capacity else { return SyncDelta() }
+        return delete(Set(unpinned.dropFirst(capacity).map(\.id)))
     }
 }

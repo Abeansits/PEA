@@ -40,7 +40,7 @@ final class FloatingPanel: NSPanel {
 @MainActor
 final class StackViewModel: ObservableObject {
     @Published var query = "" {
-        didSet { refresh(); selection = 0 }
+        didSet { refresh(); selection = defaultSelection }
     }
     @Published var selection = 0
     @Published private(set) var results: [ClipItem] = []
@@ -60,8 +60,15 @@ final class StackViewModel: ObservableObject {
 
     func reset() {
         query = ""
-        selection = 0
+        selection = defaultSelection
         focusRequest += 1
+    }
+
+    /// Pins are listed first. With no search, start on the newest copy
+    /// anyway, so ↩ still pastes what was copied last.
+    private var defaultSelection: Int {
+        guard query.isEmpty else { return 0 }
+        return results.firstIndex { !$0.isPinned } ?? 0
     }
 
     func move(_ offset: Int) {
@@ -202,6 +209,8 @@ final class StackPanelController {
             }
         case kVK_ANSI_W where command:
             close()
+        case kVK_ANSI_P where command && !option:
+            togglePin()
         default:
             return false
         }
@@ -211,6 +220,15 @@ final class StackPanelController {
     private func selectedItem() -> ClipItem? {
         guard viewModel.results.indices.contains(viewModel.selection) else { return nil }
         return viewModel.results[viewModel.selection]
+    }
+
+    private func togglePin() {
+        guard let item = selectedItem(), !item.isSensitive else { NSSound.beep(); return }
+        model.setPinned(item.id, !item.isPinned)
+        // Follow the item to its new place in the list.
+        if let index = viewModel.results.firstIndex(where: { $0.id == item.id }) {
+            viewModel.selection = index
+        }
     }
 
     private func nudgeStack(sooner: Bool) {
@@ -296,6 +314,9 @@ struct StackView: View {
             ScrollView {
                 LazyVStack(spacing: 1) {
                     ForEach(Array(viewModel.results.enumerated()), id: \.element.id) { index, item in
+                        if index > 0, !item.isPinned, viewModel.results[index - 1].isPinned {
+                            Divider().padding(.vertical, 4).padding(.horizontal, 8)
+                        }
                         Row(
                             item: item,
                             index: index,
@@ -326,7 +347,7 @@ struct StackView: View {
                 Text("  ·  \(viewModel.model.history.stack.count) waiting")
             }
             Spacer(minLength: 8)
-            Text("↩ paste  ·  ⌥↩ style  ·  ⌘1–9  ·  ⌥⌘↑↓  ·  ⌥⌫  ·  ⌘⌫  ·  esc")
+            Text("↩ paste  ·  ⌥↩ style  ·  ⌘1–9  ·  ⌘P pin  ·  ⌥⌘↑↓  ·  ⌥⌫  ·  ⌘⌫  ·  esc")
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
@@ -334,7 +355,7 @@ struct StackView: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .help("⌥⌘↑↓ moves the selected item on the stack. ⌥⌫ takes it off the stack. ⌘⌫ deletes it from history.")
+        .help("⌘P pins or unpins the selected item. ⌥⌘↑↓ moves it on the stack. ⌥⌫ takes it off the stack. ⌘⌫ deletes it from history.")
     }
 }
 
@@ -415,6 +436,9 @@ private struct Row: View {
             if item.isSensitive {
                 Image(systemName: "lock.fill")
                     .help("Kept in memory only")
+            } else if item.isPinned {
+                Image(systemName: "pin.fill")
+                    .help(item.hasRichText ? "Pinned. Has formatting; ⌥↩ pastes it. ⌘P unpins." : "Pinned. ⌘P unpins.")
             } else if item.hasRichText {
                 Image(systemName: "textformat")
                     .help("Has formatting. ⌥↩ pastes it.")

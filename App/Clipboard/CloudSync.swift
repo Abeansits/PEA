@@ -8,6 +8,8 @@ import Security
 /// Privacy: clip text and timestamps are stored in `encryptedValues`, which
 /// CloudKit encrypts end-to-end with keys from the user's iCloud Keychain —
 /// Apple can't read them. Only the record id (a random UUID) is plaintext.
+/// Pin state (`pinnedAt`, `pinChangedAt`) is encrypted the same way. Builds
+/// from before pinning leave those fields alone when they save a record.
 @MainActor
 final class CloudSync: ObservableObject {
     enum Status: Equatable {
@@ -144,6 +146,8 @@ final class CloudSync: ObservableObject {
         record.encryptedValues["text"] = item.text
         record.encryptedValues["createdAt"] = item.createdAt
         record.encryptedValues["lastUsedAt"] = item.lastUsedAt
+        record.encryptedValues["pinnedAt"] = item.pinnedAt
+        record.encryptedValues["pinChangedAt"] = item.pinChangedAt
         return record
     }
 
@@ -154,8 +158,13 @@ final class CloudSync: ObservableObject {
         else { return }
         let createdAt = record.encryptedValues["createdAt"] as? Date ?? record.creationDate ?? Date()
         let lastUsedAt = record.encryptedValues["lastUsedAt"] as? Date ?? createdAt
+        let pinnedAt = record.encryptedValues["pinnedAt"] as? Date
+        let pinChangedAt = record.encryptedValues["pinChangedAt"] as? Date
         storeSystemFields(record)
-        model.applyRemote(id: id, text: text, createdAt: createdAt, lastUsedAt: lastUsedAt)
+        model.applyRemote(
+            id: id, text: text, createdAt: createdAt, lastUsedAt: lastUsedAt,
+            pinnedAt: pinnedAt, pinChangedAt: pinChangedAt
+        )
     }
 
     private func cachedRecord(_ recordID: CKRecord.ID) -> CKRecord? {

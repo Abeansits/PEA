@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import PEACore
 import SwiftUI
 
@@ -11,10 +12,24 @@ final class WindowTool: NSObject, PEATool {
 
     private let prefs: Preferences
     private let windows = WindowManager()
+    private lazy var dragSnapper = WindowDragSnapper(windows: windows)
+    private var cancellables: Set<AnyCancellable> = []
 
     init(prefs: Preferences) {
         self.prefs = prefs
         super.init()
+    }
+
+    /// Called by the host after launch. Watches window drags while
+    /// "Snap when dragged to an edge" is on.
+    func start() {
+        prefs.$windowDragSnapEnabled
+            .removeDuplicates()
+            .sink { [weak self] on in
+                guard let self else { return }
+                on ? self.dragSnapper.start() : self.dragSnapper.stop()
+            }
+            .store(in: &cancellables)
     }
 
     func settingsView() -> AnyView {

@@ -44,7 +44,7 @@ protocol PEATool: AnyObject {
 }
 ```
 
-Nothing else goes on the protocol. Startup, quit, remote notifications, and the status-item text are clipboard work, plus a Caffeine suffix the delegate appends. The host calls them on the concrete types, not through `PEATool`. The other lifecycle calls are `TextActionTool.start()`, `DictationTool.start()`, `DictationTool.prepareForTermination()`, `CaffeineTool.start()`, and `CaffeineTool.prepareForTermination()`.
+Nothing else goes on the protocol. Startup, quit, remote notifications, and the status-item text are clipboard work, plus a Caffeine suffix the delegate appends. The host calls them on the concrete types, not through `PEATool`. The other lifecycle calls are `WindowTool.start()`, `TextActionTool.start()`, `DictationTool.start()`, `DictationTool.prepareForTermination()`, `CaffeineTool.start()`, and `CaffeineTool.prepareForTermination()`.
 
 | Tool | Type | `id` | `title` | `settingsSymbol` | `statusMenuTitle` |
 |---|---|---|---|---|---|
@@ -78,7 +78,7 @@ let hotKeys = HotKeyCenter()
 
 What the host does:
 
-- `start()` calls `clipboard.start()`, then `textActions.start()` (which starts the mouse-selection watcher while `textActionsShowOnSelect` is on), then `dictation.start()` (which loads the speech model when macOS already has it), then `caffeine.start()` (which only starts watching the power source; it does not begin a session), then `bindHotKeys()`, then starts observing preferences.
+- `start()` calls `clipboard.start()`, then `windows.start()` (which starts the window drag watcher while `windowDragSnapEnabled` is on), then `textActions.start()` (which starts the mouse-selection watcher while `textActionsShowOnSelect` is on), then `dictation.start()` (which loads the speech model when macOS already has it), then `caffeine.start()` (which only starts watching the power source; it does not begin a session), then `bindHotKeys()`, then starts observing preferences.
 - `prepareForTermination()` calls `caffeine.prepareForTermination()` (release the assertion), then `dictation.prepareForTermination()` (cancel a recording), then `clipboard.prepareForTermination()`. Windows has nothing to save.
 - `handleRemoteNotification()` calls `clipboard.handleRemoteNotification()` only.
 - `bindHotKeys()` is the only caller of `hotKeys.unregisterAll()`. If `prefs.isCapturingShortcut` is true, it returns after that. Otherwise it calls `clipboard.installHotKeys(into:)`, then `windows.installHotKeys(into:)`, then `textActions.installHotKeys(into:)`, then `dictation.installHotKeys(into:)`, then `caffeine.installHotKeys(into:)`.
@@ -230,7 +230,7 @@ protocol ClipboardAccess: AnyObject {
 
 `ClipboardTool` owns `HistoryModel`, `CloudSync`, `PasteboardMonitor`, `StackPanelController`, and every paste path (`handleCopy`, `pasteAndPop`, `pick`). Those types live in `App/Clipboard/`. History is stored in `HistoryModel.supportDirectory`, `~/Library/Application Support/PEA`.
 
-`WindowTool` owns `WindowManager` and the menu actions. `WindowManager`, `WindowShortcuts`, and `WindowSettingsView` are in `App/Windows/`.
+`WindowTool` owns `WindowManager`, `WindowDragSnapper`, and the menu actions. `WindowManager`, `WindowDragSnapper`, `WindowShortcuts`, and `WindowSettingsView` are in `App/Windows/`. `windowDragSnapEnabled` is a feature switch like `textActionsShowOnSelect`, not a shortcut switch: off removes the drag monitor.
 
 ## Two-line history list preview
 

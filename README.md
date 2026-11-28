@@ -3,7 +3,7 @@
 Small, private Mac tools in one menu bar app. No analytics, no accounts, no in-app purchases and no third-party dependencies.
 
 - **[Clipboard](#clipboard)**: searchable history, a copy/paste **stack**, and sync through **your own iCloud**.
-- **[Windows](#windows)**: Magnet's shortcuts for snapping the focused window to halves, quarters and thirds.
+- **[Windows](#windows)**: Magnet's shortcuts for snapping the focused window to halves, quarters and thirds, or drag a window to a screen edge.
 - **[Text Actions](#text-actions)**: select text and a small PopClip-style strip appears above it: search, cut, copy, paste, open a link, push to the paste stack, change case, count words.
 - **[Dictation](#dictation)**: hold a shortcut, talk, let go, and the text is typed where the cursor is. Speech is turned into text on your Mac.
 - **[Caffeine](#caffeine)**: keep the Mac awake for a timer. The time left shows on the paperclip.
@@ -15,7 +15,7 @@ What's next per tool is in the [roadmap](docs/ROADMAP.md).
 | Shortcut | What it does |
 |---|---|
 | copy (⌘C anywhere) | pushes onto the stack and into history |
-| **⇧⌘C** | show history: type to search, ↑↓ to move, ↩ or **⌘1…⌘9** to paste, ⌥↩ to paste with style, ⌘⌫ to delete, esc to close |
+| **⇧⌘C** | show history: type to search, ↑↓ to move, ↩ or **⌘1…⌘9** to paste, ⌥↩ to paste with style, ⌘P to pin, ⌘⌫ to delete, esc to close |
 | **⇧⌘V** | paste the next item from the stack and pop it: copy, copy, copy → paste, paste, paste |
 | **⌥⇧⌘V** | same, but keep links and styling when the clip has any |
 
@@ -24,6 +24,7 @@ What's next per tool is in the [roadmap](docs/ROADMAP.md).
 ### Features
 
 - **Stack paste.** ⇧⌘V pastes in copy order (copy A B C → paste A B C); Settings can switch it to newest-first (C B A). Popping removes an item from the stack, not from history. Copying after a 15-minute pause starts a fresh stack, so ⇧⌘V never digs up something you copied hours ago. History numbers the stack in paste order. ⌥⌘↑↓ moves the selected item, ⌥⌫ takes it off the stack without deleting it, and picking one item pastes that item only.
+- **Pinned clips.** ⌘P in history pins the selected clip (again to unpin). Pins sit at the top in the order you pinned them, so ⌘1… reach them. History still opens on your newest copy, so ↩ pastes what you copied last. Pins don't count toward the history limit, "forget after" skips them, and Clear History keeps them; ⌘⌫ deletes one. Pins sync like the rest of history. Password-like clips can't be pinned.
 - **History**: up to 1000 items by default, deduplicated (copying the same text again moves it to the top), searchable (every word must match, case- and accent-insensitive). You can also have items forgotten after a day, week, 30 or 90 days.
 - **Password handling**:
   - Copies that password managers mark as concealed (`org.nspasteboard.ConcealedType` & friends) are **never recorded**. 1Password, Bitwarden, KeePassXC, Apple Passwords and Keychain Access do this.
@@ -48,6 +49,8 @@ Magnet's default shortcuts. They act on the focused window of the frontmost app.
 | **⌃⌥C** | in the center, same size |
 | **⌃⌥⌫** | back where it was before the first snap |
 | **⌃⌥⌘← →** | on the previous or next display; a half stays a half |
+
+**Drag to snap.** Drag a window by its title bar to the left or right edge for a half, the top edge to fill the screen, a corner for a quarter, or the bottom edge for a third (left, center or right, by where you let go). A translucent preview shows where it will land; move away from the edge to cancel. ⌃⌥⌫ puts it back. Settings → Windows switches this off. macOS 15+ has its own edge tiling (System Settings → Desktop & Dock → "Drag windows to screen edges to tile"); turn that off, or both act on the same drag. Settings → Windows warns when it's on.
 
 The same actions are in the menu bar under **Move Window**, which works even with the shortcuts switched off in Settings → Windows. Layouts leave the menu bar and Dock uncovered, and halves and thirds meet without gaps. A window that can't shrink far enough (System Settings, for one) stays as close as it can without leaving the screen.
 
@@ -188,7 +191,7 @@ Clipboard:
 Windows:
 
 - The shortcuts are fixed for now; you can only switch them all off. They take ⌃⌥ + those keys from every app.
-- No dragging to a screen edge to snap yet, and windows in macOS full screen are left alone.
+- Windows in macOS full screen are left alone. An edge shared by two displays doesn't snap on drag: the pointer crosses to the other screen.
 - PEA's own windows (Settings) can't be snapped.
 
 Text Actions:

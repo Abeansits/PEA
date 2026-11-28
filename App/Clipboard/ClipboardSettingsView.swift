@@ -27,6 +27,7 @@ struct ClipboardSettingsView: View {
                         .foregroundStyle(.secondary)
                 }
                 LabeledContent("Pick item in history", value: "⌘1 … ⌘9, ↩")
+                LabeledContent("Pin or unpin in history", value: "⌘P")
                 Text("Click a shortcut, then type a new one. It needs ⌘, ⌥, or ⌃.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -60,7 +61,7 @@ struct ClipboardSettingsView: View {
                 }
             }
 
-            Section("History") {
+            Section {
                 Stepper(value: $prefs.historyLimit, in: 50...10_000, step: 50) {
                     LabeledContent("Keep at most", value: "\(prefs.historyLimit) items")
                 }
@@ -73,6 +74,11 @@ struct ClipboardSettingsView: View {
                 }
                 Toggle("Pause recording", isOn: $prefs.recordingPaused)
                 Button("Clear History…", role: .destructive, action: onClearHistory)
+            } header: {
+                Text("History")
+            } footer: {
+                Text("Pinned clips don't count toward the limit, aren't forgotten, and survive Clear History. Delete one with ⌘⌫.")
+                    .foregroundStyle(.secondary)
             }
 
             Section {
