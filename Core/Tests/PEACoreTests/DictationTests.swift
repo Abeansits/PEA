@@ -1,0 +1,188 @@
+import Foundation
+import XCTest
+@testable import PEACore
+
+final class DictationTests: XCTestCase {
+    // MARK: Flow
+
+    func testHoldingRecordsAndReleasingInserts() {
+        var flow = DictationFlow()
+        XCTAssertEqual(flow.handle(.shortcutPressed(at: 10)), .startRecording)
+        XCTAssertTrue(flow.isRecording)
+        XCTAssertEqual(flow.handle(.shortcutReleased(at: 12)), .finishAndInsert)
+        XCTAssertEqual(flow.state, .finishing)
+        XCTAssertNil(flow.handle(.finished))
+        XCTAssertEqual(flow.state, .idle)
+    }
+
+    func testAQuickTapInsertsNothing() {
+        var flow = DictationFlow()
+        _ = flow.handle(.shortcutPressed(at: 10))
+        XCTAssertEqual(flow.handle(.shortcutReleased(at: 10.1)), .discard)
+        XCTAssertEqual(flow.state, .idle)
+    }
+
+    func testRepeatedPressesAndStrayReleasesAreIgnored() {
+        var flow = DictationFlow()
+        XCTAssertNil(flow.handle(.shortcutReleased(at: 1)))
+        _ = flow.handle(.shortcutPressed(at: 10))
+        XCTAssertNil(flow.handle(.shortcutPressed(at: 10.5)))
+        XCTAssertEqual(flow.state, .recording(.hold, since: 10))
+        _ = flow.handle(.shortcutReleased(at: 12))
+        // Still finishing the last one: a new press waits its turn.
+        XCTAssertNil(flow.handle(.shortcutPressed(at: 12.1)))
+        XCTAssertNil(flow.handle(.shortcutReleased(at: 12.2)))
+        XCTAssertEqual(flow.state, .finishing)
+    }
+
+    func testTheMenuStartsARecordingThatStaysOn() {
+        var flow = DictationFlow()
+        XCTAssertEqual(flow.handle(.menuToggled(at: 5)), .startRecording)
+        XCTAssertNil(flow.handle(.shortcutReleased(at: 6)))
+        XCTAssertTrue(flow.isRecording)
+        XCTAssertEqual(flow.handle(.menuToggled(at: 9)), .finishAndInsert)
+    }
+
+    func testTheShortcutEndsARecordingTheMenuStarted() {
+        var flow = DictationFlow()
+        _ = flow.handle(.menuToggled(at: 5))
+        XCTAssertEqual(flow.handle(.shortcutPressed(at: 8)), .finishAndInsert)
+        XCTAssertNil(flow.handle(.shortcutReleased(at: 8.3)))
+        XCTAssertEqual(flow.state, .finishing)
+    }
+
+    func testCancelDiscardsWhileRecordingAndWhileFinishing() {
+        var flow = DictationFlow()
+        XCTAssertNil(flow.handle(.cancelled))
+        _ = flow.handle(.shortcutPressed(at: 1))
+        XCTAssertEqual(flow.handle(.cancelled), .discard)
+        XCTAssertEqual(flow.state, .idle)
+        _ = flow.handle(.shortcutPressed(at: 2))
+        _ = flow.handle(.shortcutReleased(at: 4))
+        XCTAssertEqual(flow.handle(.cancelled), .discard)
+        XCTAssertEqual(flow.state, .idle)
+    }
+
+    func testTimingOutInsertsWhatWasSaid() {
+        var flow = DictationFlow()
+        _ = flow.handle(.shortcutPressed(at: 1))
+        XCTAssertEqual(flow.handle(.timedOut), .finishAndInsert)
+        XCTAssertNil(flow.handle(.timedOut))
+    }
+
+    // MARK: Transcript
+
+    func testAssemblerKeepsFinishedPiecesAndReplacesTheGuess() {
+        var transcript = TranscriptAssembler()
+        XCTAssertTrue(transcript.isEmpty)
+        transcript.add("Hello wor", isFinal: false)
+        XCTAssertEqual(transcript.text, "Hello wor")
+        transcript.add("Hello world.", isFinal: true)
+        transcript.add(" How are", isFinal: false)
+        XCTAssertEqual(transcript.text, "Hello world. How are")
+        transcript.add(" How are you?", isFinal: true)
+        XCTAssertEqual(transcript.text, "Hello world. How are you?")
+    }
+
+    // MARK: Cleaner
+
+    func testFillersGoAndTheSentenceStillStartsWithACapital() {
+        let cleaner = TranscriptCleaner()
+        XCTAssertEqual(cleaner.clean("Um, so I think we should, uh, ship it."), "So I think we should ship it.")
+        XCTAssertEqual(cleaner.clean("That works. Uh, maybe later."), "That works. Maybe later.")
+        XCTAssertEqual(cleaner.clean("We could ship it, um."), "We could ship it.")
+        XCTAssertEqual(cleaner.clean("it was um fine"), "it was fine")
+        XCTAssertEqual(cleaner.clean("Um."), "")
+    }
+
+    func testWordsThatOnlyLookLikeFillersStay() {
+        let cleaner = TranscriptCleaner()
+        XCTAssertEqual(cleaner.clean("You know the umbrella had had enough."), "You know the umbrella had had enough.")
+        XCTAssertEqual(cleaner.clean("Ah, I see. Like that, very very good."), "Ah, I see. Like that, very very good.")
+    }
+
+    func testFillersStayWhenSwitchedOff() {
+        XCTAssertEqual(TranscriptCleaner(removesFillers: false).clean("Um,  yes"), "Um, yes")
+    }
+
+    func testVocabularyReplacesWholeWordsInAnyCase() {
+        let cleaner = TranscriptCleaner(vocabulary: [
+            VocabularyEntry(heard: "pool request", written: "pull request"),
+            VocabularyEntry(heard: "kubernates", written: "Kubernetes"),
+            VocabularyEntry(heard: "P core", written: "PEACore"),
+            VocabularyEntry(heard: "  ", written: "nothing"),
+        ])
+        XCTAssertEqual(
+            cleaner.clean("Add a Pool request for the P core package and the Kubernates migration."),
+            "Add a pull request for the PEACore package and the Kubernetes migration."
+        )
+        XCTAssertEqual(cleaner.clean("carpool requests and deep cores"), "carpool requests and deep cores")
+    }
+
+    func testSpacingIsTidied() {
+        XCTAssertEqual(TranscriptCleaner().clean("  hello   world , again .\n"), "hello world, again.")
+        XCTAssertEqual(TranscriptCleaner().clean(" \n "), "")
+    }
+
+    // MARK: Guard
+
+    func testGuardAcceptsPunctuationAndSpellingFixes() {
+        XCTAssertTrue(CleanupGuard.accepts(
+            original: "remind me to email priya about the kubernates migration and add a pool request",
+            cleaned: "Remind me to email Priya about the Kubernetes migration, and add a pull request."
+        ))
+        XCTAssertTrue(CleanupGuard.accepts(original: "yes", cleaned: "Yes."))
+        XCTAssertTrue(CleanupGuard.accepts(
+            original: "so I think we should you know ship it on friday",
+            cleaned: "So I think we should ship it on Friday."
+        ))
+    }
+
+    func testGuardRejectsAnAnswerToADictatedQuestion() {
+        XCTAssertFalse(CleanupGuard.accepts(original: "what is the capital of france", cleaned: "Paris"))
+        XCTAssertFalse(CleanupGuard.accepts(
+            original: "what is the capital of france",
+            cleaned: "The capital of France is the city Paris."
+        ))
+        XCTAssertFalse(CleanupGuard.accepts(original: "hello there", cleaned: ""))
+    }
+
+    func testGuardRejectsAChangedNumberOrALostNegation() {
+        XCTAssertFalse(CleanupGuard.accepts(
+            original: "it's not ready for 15 users yet",
+            cleaned: "It's not ready for 50 users yet."
+        ))
+        XCTAssertFalse(CleanupGuard.accepts(
+            original: "it is not ready for the users yet",
+            cleaned: "It is ready for the users yet."
+        ))
+        XCTAssertFalse(CleanupGuard.accepts(
+            original: "we don't ship on fridays",
+            cleaned: "We do ship on Fridays."
+        ))
+    }
+
+    func testGuardRejectsASwappedWord() {
+        XCTAssertFalse(CleanupGuard.accepts(
+            original: "it's not ready yet but Sebastian can test it in Xcode",
+            cleaned: "It's not ready yet, but Sebastian can test it in Kubernetes."
+        ))
+    }
+
+    func testGuardRejectsARewrite() {
+        XCTAssertFalse(CleanupGuard.accepts(
+            original: "tell the team the build is broken again",
+            cleaned: "Inform colleagues that compilation has failed once more."
+        ))
+        XCTAssertFalse(CleanupGuard.accepts(
+            original: "ship it",
+            cleaned: "Ship it. Let me know if you need anything else from me."
+        ))
+    }
+
+    func testEditDistance() {
+        XCTAssertEqual(CleanupGuard.editDistance("pool", "pull"), 2)
+        XCTAssertEqual(CleanupGuard.editDistance("kubernates", "kubernetes"), 1)
+        XCTAssertEqual(CleanupGuard.editDistance("", "abc"), 3)
+    }
+}

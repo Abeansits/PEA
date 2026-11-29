@@ -6,6 +6,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
     let clipboard: ClipboardTool
     let windows: WindowTool
     let textActions: TextActionTool
+    let dictation: DictationTool
     let tools: [any PEATool]
     let hotKeys = HotKeyCenter()
 
@@ -21,19 +22,23 @@ final class PEAHost: NSObject, NSMenuDelegate {
         let textActions = TextActionTool(prefs: prefs, clipboard: clipboard)
         self.clipboard = clipboard
         self.windows = windows
+        let dictation = DictationTool(prefs: prefs, clipboard: clipboard)
         self.textActions = textActions
-        self.tools = [clipboard, windows, textActions]
+        self.dictation = dictation
+        self.tools = [clipboard, windows, textActions, dictation]
         super.init()
     }
 
     func start() {
         clipboard.start()
         textActions.start()
+        dictation.start()
         bindHotKeys()
         observePreferences()
     }
 
     func prepareForTermination() {
+        dictation.prepareForTermination()
         clipboard.prepareForTermination()
     }
 
@@ -42,13 +47,14 @@ final class PEAHost: NSObject, NSMenuDelegate {
     }
 
     /// Installed in tool-list order, so on shared keys Clipboard beats
-    /// Windows, and both beat Text Actions.
+    /// Windows, both beat Text Actions, and all three beat Dictation.
     private func bindHotKeys() {
         hotKeys.unregisterAll()
         guard !prefs.isCapturingShortcut else { return }
         clipboard.installHotKeys(into: hotKeys)
         windows.installHotKeys(into: hotKeys)
         textActions.installHotKeys(into: hotKeys)
+        dictation.installHotKeys(into: hotKeys)
     }
 
     private func observePreferences() {

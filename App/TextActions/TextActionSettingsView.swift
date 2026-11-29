@@ -10,7 +10,7 @@ struct TextActionSettingsView: View {
 
     /// Keys another PEA shortcut already holds.
     private var reserved: [AppShortcut] {
-        [prefs.historyShortcut, prefs.pasteShortcut, prefs.pasteShortcut.addingOption()]
+        [prefs.historyShortcut, prefs.pasteShortcut, prefs.pasteShortcut.addingOption(), prefs.dictationShortcut]
             + WindowShortcut.letterShortcuts
     }
 
