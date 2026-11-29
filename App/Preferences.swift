@@ -49,6 +49,11 @@ final class Preferences: ObservableObject {
     /// the bar can show on selection there too.
     @Published var textActionsSwitchOnApps: Bool { didSet { defaults.set(textActionsSwitchOnApps, forKey: Key.textActionsSwitchOnApps) } }
     @Published var searchEngine: SearchEngine { didSet { defaults.set(searchEngine.rawValue, forKey: Key.searchEngine) } }
+    /// Mouse's switch: catch the extra buttons and run their actions.
+    @Published var mouseButtonsEnabled: Bool { didSet { defaults.set(mouseButtonsEnabled, forKey: Key.mouseButtonsEnabled) } }
+    @Published var mouseMiddleButtonAction: MouseButtonAction { didSet { defaults.set(mouseMiddleButtonAction.rawValue, forKey: Key.mouseMiddleButtonAction) } }
+    @Published var mouseBackButtonAction: MouseButtonAction { didSet { defaults.set(mouseBackButtonAction.rawValue, forKey: Key.mouseBackButtonAction) } }
+    @Published var mouseForwardButtonAction: MouseButtonAction { didSet { defaults.set(mouseForwardButtonAction.rawValue, forKey: Key.mouseForwardButtonAction) } }
     /// True while Settings is waiting for a new shortcut. Not saved.
     @Published var isCapturingShortcut = false
     /// True once "Keep at most" was saved in this settings domain (changed
@@ -82,6 +87,10 @@ final class Preferences: ObservableObject {
         static let textActionsShowOnSelect = "textActionsShowOnSelect"
         static let textActionsSwitchOnApps = "textActionsSwitchOnApps"
         static let searchEngine = "searchEngine"
+        static let mouseButtonsEnabled = "mouseButtonsEnabled"
+        static let mouseMiddleButtonAction = "mouseMiddleButtonAction"
+        static let mouseBackButtonAction = "mouseBackButtonAction"
+        static let mouseForwardButtonAction = "mouseForwardButtonAction"
     }
 
     private func store(_ shortcut: AppShortcut, key: String) {
@@ -94,6 +103,10 @@ final class Preferences: ObservableObject {
               !shortcut.key.isEmpty
         else { return fallback }
         return shortcut
+    }
+
+    private static func loadAction(_ key: String, from defaults: UserDefaults, button: MouseButton) -> MouseButtonAction {
+        MouseButtonAction(rawValue: defaults.string(forKey: key) ?? "") ?? button.defaultAction
     }
 
     private init() {
@@ -113,6 +126,10 @@ final class Preferences: ObservableObject {
             Key.textActionsShowOnSelect: true,
             Key.textActionsSwitchOnApps: true,
             Key.searchEngine: SearchEngine.duckDuckGo.rawValue,
+            Key.mouseButtonsEnabled: true,
+            Key.mouseMiddleButtonAction: MouseButton.middle.defaultAction.rawValue,
+            Key.mouseBackButtonAction: MouseButton.back.defaultAction.rawValue,
+            Key.mouseForwardButtonAction: MouseButton.forward.defaultAction.rawValue,
         ])
         historyLimit = defaults.integer(forKey: Key.historyLimit)
         pasteOrder = PasteOrder(rawValue: defaults.string(forKey: Key.pasteOrder) ?? "") ?? .firstInFirstOut
@@ -132,5 +149,9 @@ final class Preferences: ObservableObject {
         textActionsShowOnSelect = defaults.bool(forKey: Key.textActionsShowOnSelect)
         textActionsSwitchOnApps = defaults.bool(forKey: Key.textActionsSwitchOnApps)
         searchEngine = SearchEngine(rawValue: defaults.string(forKey: Key.searchEngine) ?? "") ?? .duckDuckGo
+        mouseButtonsEnabled = defaults.bool(forKey: Key.mouseButtonsEnabled)
+        mouseMiddleButtonAction = Self.loadAction(Key.mouseMiddleButtonAction, from: defaults, button: .middle)
+        mouseBackButtonAction = Self.loadAction(Key.mouseBackButtonAction, from: defaults, button: .back)
+        mouseForwardButtonAction = Self.loadAction(Key.mouseForwardButtonAction, from: defaults, button: .forward)
     }
 }

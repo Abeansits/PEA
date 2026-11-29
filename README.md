@@ -5,6 +5,7 @@ Small, private Mac tools in one menu bar app. No analytics, no accounts, no in-a
 - **[Clipboard](#clipboard)**: searchable history, a copy/paste **stack**, and sync through **your own iCloud**.
 - **[Windows](#windows)**: Magnet's shortcuts for snapping the focused window to halves, quarters and thirds.
 - **[Text Actions](#text-actions)**: select text and a small PopClip-style strip appears above it: search, cut, copy, paste, open a link, push to the paste stack, change case, count words.
+- **[Mouse](#mouse)**: the back and forward side buttons work in every app, not just Chrome, without Logitech's (or anyone's) mouse software.
 
 What's next per tool is in the [roadmap](docs/ROADMAP.md).
 
@@ -68,6 +69,20 @@ With nothing selected, click where the cursor already is (like tapping it on iOS
 
 It appears on its own in apps that share their text through **Accessibility**: native Mac apps, and Safari and Mail through WebKit's text markers. Chrome-based browsers and Electron apps (VS Code, Slack) only share it when asked, so PEA asks the way screen readers do (a setting, on by default; it costs those apps a little CPU). Where it still doesn't appear, press **⌃⌥A**: PEA does a quick ⌘C, puts your clipboard back right after, and that copy never shows up in history. ⌃⌥A also gives the strip keyboard focus: letters run actions (S, X, C, V, O, A, U, L, T), ← → and ↩ pick one, Esc closes it. The same actions are in the menu bar under **Text Actions**. Settings → Text Actions switches showing on selection and the shortcut on or off, changes the shortcut, and picks the search engine. The full behavior is in the [spec](docs/specs/text-actions.md).
 
+## Mouse
+
+macOS handles the scroll wheel, the sideways thumb wheel and the wheel click on its own, but only some apps (Chrome, Firefox) read the side buttons. PEA turns them into keystrokes every app understands:
+
+| Button | Default |
+|---|---|
+| Back (rear side button) | Back, ⌘[ |
+| Forward (front side button) | Forward, ⌘] |
+| Wheel click | left alone |
+
+Settings → Mouse sets each button to Back, Forward, Previous tab (⌃⇧⇥), Next tab (⌃⇥) or Leave alone. A remapped click is swallowed whole, so Chrome doesn't go back twice. **Mouse → Remap Mouse Buttons** in the menu bar switches it off, for a game that wants the raw buttons.
+
+PEA catches only those three buttons, never the keyboard, left or right clicks, or scrolling. That needs the **Accessibility** permission, the same switch Windows uses. While it's missing PEA checks again every few seconds, so remapping starts as soon as you allow it. The full behavior is in the [spec](docs/specs/mouse.md).
+
 ## Build & install
 
 Requirements: macOS 14+, Xcode 16+, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
@@ -115,7 +130,7 @@ On first launch:
 
 1. **Paste keystrokes.** macOS asks to let PEA control this Mac and access your data. PEA needs that to send ⌘V into the app you're in. Without it, the text is still put on the clipboard and you press ⌘V yourself. The switch lives under Privacy & Security, in the same list as Accessibility (named Device Control and Data Access on macOS 27). A new signature can reset it. If pasting stops, remove the old PEA row and allow the current app.
 2. If macOS asks whether PEA may read the clipboard, choose **Allow**. Reading the clipboard is what PEA does.
-3. **Accessibility**, the first time you use a window shortcut. Window snapping needs it to move other apps' windows. It's a separate switch from paste keystrokes, in the same list.
+3. **Accessibility**, the first time you use a window shortcut. Window snapping needs it to move other apps' windows, and Mouse needs it to catch the side buttons. It's a separate switch from paste keystrokes, in the same list.
 4. Optional: enable **Launch at login** in Settings → General.
 
 ### Putting it on your other Macs
@@ -139,12 +154,14 @@ Layout:
 
 ```
 Core/           PEACore Swift package: history, stack, dedupe/merge, secret detection, search,
-                persistence, window layout geometry, text actions (pure Foundation, tested)
+                persistence, window layout geometry, text actions, mouse button routing
+                (pure Foundation, tested)
 App/            menu bar, hot keys, settings window
 App/Shell/      tool protocol, host, General settings
 App/Clipboard/  pasteboard monitor, paste injection, history panel, CloudKit sync
 App/Windows/    Accessibility window mover, window shortcuts, Windows settings tab
 App/TextActions/ selection watcher and reader, action bar, Text Actions settings tab
+App/Mouse/      mouse button tap, Mouse settings tab
 Config/         Info.plist, entitlements, signing xcconfig
 docs/           roadmap, architecture, and per-tool specs
 ```
@@ -172,6 +189,12 @@ Text Actions:
 - With ⌃⌥A in those apps, the strip opens at the pointer rather than at the selection, and an app that copies the whole line when nothing is selected (VS Code) hands over that line.
 - There's no per-app off switch yet; showing on selection is on or off everywhere.
 - If the clipboard holds a Universal Clipboard item from another device, reading a selection through ⌘C replaces it.
+
+Mouse:
+
+- The thumb gesture button on Logitech MX mice isn't supported. It needs Logitech's own protocol.
+- No scroll settings yet (smooth scrolling, a mouse-only scroll direction).
+- No per-app rules; remapping is on or off everywhere.
 
 ## Roadmap
 

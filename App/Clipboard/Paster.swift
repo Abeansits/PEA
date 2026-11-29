@@ -1,7 +1,8 @@
 import AppKit
 import CoreGraphics
 
-/// Sends ⌘V (and ⌘C, ⌘X and ⌘A, for text actions) to the frontmost app.
+/// Sends ⌘V (and ⌘C, ⌘X and ⌘A, for text actions, and Mouse's remapped
+/// buttons) to the frontmost app.
 ///
 /// Those keystrokes need the PostEvent privilege (`CGPreflightPostEventAccess`).
 /// It appears in the same Settings list as Accessibility, called Device
@@ -53,11 +54,18 @@ enum Paster {
     }
 
     private static func postCommandKey(_ character: Character) -> Bool {
-        if !canPostEvents, !didRequestPostAccess {
-            requestAccess()
-        }
         guard let key = KeyboardLayout.keyCode(for: character) ?? KeyboardLayout.ansiKeyCode(for: character) else {
             return false
+        }
+        return postKey(key, flags: .maskCommand)
+    }
+
+    /// Posts one key press with exactly `flags` held. Same permission and
+    /// prompt as `paste()`.
+    @discardableResult
+    static func postKey(_ key: CGKeyCode, flags: CGEventFlags) -> Bool {
+        if !canPostEvents, !didRequestPostAccess {
+            requestAccess()
         }
         let source = CGEventSource(stateID: .combinedSessionState)
         // Ignore the user's still-held ⇧ etc. while our keystroke goes through.
@@ -67,8 +75,8 @@ enum Paster {
         )
         let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true)
         let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)
-        down?.flags = .maskCommand
-        up?.flags = .maskCommand
+        down?.flags = flags
+        up?.flags = flags
         down?.post(tap: .cgSessionEventTap)
         up?.post(tap: .cgSessionEventTap)
         return canPostEvents

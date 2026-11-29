@@ -6,6 +6,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
     let clipboard: ClipboardTool
     let windows: WindowTool
     let textActions: TextActionTool
+    let mouse: MouseTool
     let tools: [any PEATool]
     let hotKeys = HotKeyCenter()
 
@@ -19,16 +20,19 @@ final class PEAHost: NSObject, NSMenuDelegate {
         let clipboard = ClipboardTool(prefs: prefs)
         let windows = WindowTool(prefs: prefs)
         let textActions = TextActionTool(prefs: prefs, clipboard: clipboard)
+        let mouse = MouseTool(prefs: prefs)
         self.clipboard = clipboard
         self.windows = windows
         self.textActions = textActions
-        self.tools = [clipboard, windows, textActions]
+        self.mouse = mouse
+        self.tools = [clipboard, windows, textActions, mouse]
         super.init()
     }
 
     func start() {
         clipboard.start()
         textActions.start()
+        mouse.start()
         bindHotKeys()
         observePreferences()
     }
@@ -49,6 +53,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
         clipboard.installHotKeys(into: hotKeys)
         windows.installHotKeys(into: hotKeys)
         textActions.installHotKeys(into: hotKeys)
+        mouse.installHotKeys(into: hotKeys)
     }
 
     private func observePreferences() {

@@ -6,7 +6,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 
 - **macOS only.** AppKit and SwiftUI, public APIs, no third-party packages.
 - **One app.** One menu bar icon, one Settings window with a tab per tool.
-- **Off means off.** A tool that's switched off registers no shortcuts. Its menu items still run. Clipboard's shortcut switch is separate from Pause recording.
+- **Off means off.** A tool that's switched off registers no shortcuts. Its menu items still run. Clipboard's shortcut switch is separate from Pause recording. Mouse has no shortcuts; its switch removes the button tap.
 - **Private.** Nothing leaves the Mac except your own iCloud sync. No analytics.
 - **Tested core.** Logic that doesn't need the OS goes in `PEACore` with unit tests; `App/<Tool>/` holds the OS glue.
 
@@ -17,6 +17,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 | 1 | Clipboard | — | Shipped |
 | 2 | Windows | Magnet | Shipped. [Spec](specs/windows.md) |
 | 3 | Text actions | PopClip | Shipped. [Spec](specs/text-actions.md) |
+| 4 | Mouse | Logi Options+, SensibleSideButtons | Built, testing. [Spec](specs/mouse.md) |
 
 ### 1. Clipboard
 
@@ -44,6 +45,14 @@ Select text and get a small bar of actions next to it, like PopClip. [Spec](spec
 - **v1.1 (shipped):** a compact dark strip appears on its own after a mouse selection, without taking focus. Search, cut, copy, paste, open a link, push to the paste stack, change case (behind "Aa"), word count (behind "#"). Editing actions only in editable text. Clicking the cursor a second time shows Paste and Select All, like iOS. ⌃⌥A still opens it with keyboard focus, in any app.
 - **Reading the selection:** Accessibility's `AXSelectedText`. After ⌃⌥A only, where an app doesn't answer (Chrome, Electron apps), a synthetic ⌘C with clipboard recording suspended, and the old clipboard put back.
 - **Next:** show on selection in Chrome and Electron apps; a per-app off switch; more actions.
+
+### 4. Mouse
+
+Make the side buttons work in every app, with no vendor software. [Spec](specs/mouse.md).
+
+- **v1 (built, testing):** back and forward side buttons send ⌘[ and ⌘]; each extra button (and the wheel click) can be Back, Forward, Previous tab, Next tab or Leave alone. One switch, also in the menu bar.
+- **v1.1:** scroll settings for the mouse only: reverse direction while the trackpad keeps natural scrolling, scroll speed, maybe smooth scrolling.
+- **Later:** the Logitech thumb gesture button, if it can be reached over Bluetooth without Logitech's software; per-app rules.
 
 ## Adding a tool
 
