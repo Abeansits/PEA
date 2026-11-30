@@ -15,6 +15,8 @@ struct AppShortcut: Codable, Equatable {
     static let pasteNext = AppShortcut(key: "v", command: true, shift: true, option: false, control: false)
     /// ⌃⌥A: next to the window shortcuts, on a letter they leave free.
     static let textActions = AppShortcut(key: "a", command: false, shift: false, option: true, control: true)
+    /// ⌃⌥S, for "speak": the next free letter beside ⌃⌥A.
+    static let dictation = AppShortcut(key: "s", command: false, shift: false, option: true, control: true)
 
     var symbols: String {
         var text = ""

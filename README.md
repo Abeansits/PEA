@@ -5,6 +5,7 @@ Small, private Mac tools in one menu bar app. No analytics, no accounts, no in-a
 - **[Clipboard](#clipboard)**: searchable history, a copy/paste **stack**, and sync through **your own iCloud**.
 - **[Windows](#windows)**: Magnet's shortcuts for snapping the focused window to halves, quarters and thirds.
 - **[Text Actions](#text-actions)**: select text and a small PopClip-style strip appears above it: search, cut, copy, paste, open a link, push to the paste stack, change case, count words.
+- **[Dictation](#dictation)**: hold a shortcut, talk, let go, and the text is typed where the cursor is. Speech is turned into text on your Mac.
 
 What's next per tool is in the [roadmap](docs/ROADMAP.md).
 
@@ -68,9 +69,20 @@ With nothing selected, click where the cursor already is (like tapping it on iOS
 
 It appears on its own in apps that share their text through **Accessibility**: native Mac apps, and Safari and Mail through WebKit's text markers. Chrome-based browsers and Electron apps (VS Code, Slack) only share it when asked, so PEA asks the way screen readers do (a setting, on by default; it costs those apps a little CPU). Where it still doesn't appear, press **⌃⌥A**: PEA does a quick ⌘C, puts your clipboard back right after, and that copy never shows up in history. ⌃⌥A also gives the strip keyboard focus: letters run actions (S, X, C, V, O, A, U, L, T), ← → and ↩ pick one, Esc closes it. The same actions are in the menu bar under **Text Actions**. Settings → Text Actions switches showing on selection and the shortcut on or off, changes the shortcut, and picks the search engine. The full behavior is in the [spec](docs/specs/text-actions.md).
 
+## Dictation
+
+Hold **⌃⌥S**, say something, and let go. The text is typed where the cursor is, in any app. A small panel at the bottom of the screen shows the words as they are recognized. **Esc** cancels. A quick tap does nothing.
+
+- **On your Mac.** Apple's on-device speech model does the listening. No audio or text leaves the Mac, and dictated text isn't kept in clipboard history. It needs macOS 26 or later and the microphone permission.
+- **Cleanup.** "Um" and "uh" are removed. A vocabulary list in Settings fixes names and jargon the recognizer gets wrong ("pool request" → "pull request"). Optionally, Apple Intelligence fixes punctuation and spelling, also on the Mac; its version is only used when it kept every word, number and "not".
+- **Switching apps.** If a different app is in front when the text is ready, it goes on the paste stack instead of into the wrong window; ⇧⌘V pastes it.
+- **From the menu.** Dictation ▸ Start Dictation records until Stop Dictation, and works with the shortcut switched off. Paste Last Dictation pastes the last text again.
+
+Settings → Dictation changes the shortcut, switches the cleanup steps, holds the vocabulary, and shows the state of the speech model and the permissions. The full behavior is in the [spec](docs/specs/dictation.md).
+
 ## Build & install
 
-Requirements: macOS 14+, Xcode 16+, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+Requirements: Xcode 26+ to build (Dictation compiles against the macOS 26 SDK), macOS 14+ to run (Dictation itself needs macOS 26), [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 
 On a new Mac, check that the build tools point at Xcode: `xcode-select -p` should print a path inside `Xcode.app`. Installing Homebrew points them at the Command Line Tools instead, and then `make install` stops with "xcodebuild requires Xcode". Fix it once with:
 
@@ -116,7 +128,8 @@ On first launch:
 1. **Paste keystrokes.** macOS asks to let PEA control this Mac and access your data. PEA needs that to send ⌘V into the app you're in. Without it, the text is still put on the clipboard and you press ⌘V yourself. The switch lives under Privacy & Security, in the same list as Accessibility (named Device Control and Data Access on macOS 27). A new signature can reset it. If pasting stops, remove the old PEA row and allow the current app.
 2. If macOS asks whether PEA may read the clipboard, choose **Allow**. Reading the clipboard is what PEA does.
 3. **Accessibility**, the first time you use a window shortcut. Window snapping needs it to move other apps' windows. It's a separate switch from paste keystrokes, in the same list.
-4. Optional: enable **Launch at login** in Settings → General.
+4. **Microphone**, the first time you hold the dictation shortcut.
+5. Optional: enable **Launch at login** in Settings → General.
 
 ### Putting it on your other Macs
 
@@ -139,12 +152,14 @@ Layout:
 
 ```
 Core/           PEACore Swift package: history, stack, dedupe/merge, secret detection, search,
-                persistence, window layout geometry, text actions (pure Foundation, tested)
+                persistence, window layout geometry, text actions, dictation rules
+                (pure Foundation, tested)
 App/            menu bar, hot keys, settings window
 App/Shell/      tool protocol, host, General settings
 App/Clipboard/  pasteboard monitor, paste injection, history panel, CloudKit sync
 App/Windows/    Accessibility window mover, window shortcuts, Windows settings tab
 App/TextActions/ selection watcher and reader, action bar, Text Actions settings tab
+App/Dictation/  microphone capture, speech engine, cleanup model, panel, Dictation settings tab
 Config/         Info.plist, entitlements, signing xcconfig
 docs/           roadmap, architecture, and per-tool specs
 ```
@@ -172,6 +187,14 @@ Text Actions:
 - With ⌃⌥A in those apps, the strip opens at the pointer rather than at the selection, and an app that copies the whole line when nothing is selected (VS Code) hands over that line.
 - There's no per-app off switch yet; showing on selection is on or off everywhere.
 - If the clipboard holds a Universal Clipboard item from another device, reading a selection through ⌘C replaces it.
+
+Dictation:
+
+- It needs macOS 26 or later, and the speech model follows the Mac's language (US English when there's no model for it).
+- The shortcut needs a letter; Fn or a modifier alone can't be used.
+- It checks which app is in front before pasting, not which text field.
+- The recognizer has no custom vocabulary. The vocabulary list replaces words after they've been heard wrong.
+- `log stream --predicate 'subsystem == "PEA" AND category == "dictation"' --level info` shows timings and failures, never what was said.
 
 ## Roadmap
 

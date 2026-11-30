@@ -1,6 +1,6 @@
 # PEA architecture
 
-This is the contract for the in-process shell. The host currently ships three tools. Adding another one follows [the roadmap](ROADMAP.md#adding-a-tool).
+This is the contract for the in-process shell. The host currently ships four tools. Adding another one follows [the roadmap](ROADMAP.md#adding-a-tool).
 
 PEA is one AppKit process. `main.swift` sets `NSApplication` activation policy `.accessory` (menu bar only, no Dock icon), installs `AppDelegate`, and turns `SIGTERM` into `NSApp.terminate(nil)` so a quit from `make install` still runs `applicationWillTerminate`. Tools are types in that process. They are not plugins, bundles, XPC services, or scripts.
 
@@ -15,8 +15,9 @@ The host's tool list is exactly this, in this order:
 1. Clipboard
 2. Windows
 3. Text Actions
+4. Dictation
 
-Clipboard is history, the paste stack, secret filtering, and iCloud sync. Windows is the Magnet-style mover. Text Actions is the PopClip-shaped tool: a bar of actions for the selected text. Its behavior is in [docs/specs/text-actions.md](specs/text-actions.md).
+Clipboard is history, the paste stack, secret filtering, and iCloud sync. Windows is the Magnet-style mover. Text Actions is the PopClip-shaped tool: a bar of actions for the selected text. Its behavior is in [docs/specs/text-actions.md](specs/text-actions.md). Dictation is hold-to-talk speech to text; its behavior is in [docs/specs/dictation.md](specs/dictation.md).
 
 ## `PEATool`
 
@@ -42,27 +43,29 @@ protocol PEATool: AnyObject {
 }
 ```
 
-Nothing else goes on the protocol. Startup, quit, remote notifications, and the status-item text are clipboard work. The host calls them on the concrete `ClipboardTool`, not through `PEATool`. The one other lifecycle call is `TextActionTool.start()`, also on the concrete type.
+Nothing else goes on the protocol. Startup, quit, remote notifications, and the status-item text are clipboard work. The host calls them on the concrete `ClipboardTool`, not through `PEATool`. The other lifecycle calls are `TextActionTool.start()`, `DictationTool.start()` and `DictationTool.prepareForTermination()`, also on the concrete types.
 
 | Tool | Type | `id` | `title` | `settingsSymbol` | `statusMenuTitle` |
 |---|---|---|---|---|---|
 | Clipboard | `ClipboardTool` | `clipboard` | `Clipboard` | `doc.on.clipboard` | `nil` |
 | Windows | `WindowTool` | `windows` | `Windows` | `rectangle.split.2x1` | `Move Window` |
 | Text Actions | `TextActionTool` | `textActions` | `Text Actions` | `character.cursor.ibeam` | `Text Actions` |
+| Dictation | `DictationTool` | `dictation` | `Dictation` | `mic` | `Dictation` |
 
-All three are `@MainActor final class …: NSObject, PEATool`, so they can be `NSMenuItem` targets. They live in the app target, not in `PEACore`.
+All four are `@MainActor final class …: NSObject, PEATool`, so they can be `NSMenuItem` targets. They live in the app target, not in `PEACore`.
 
 ## `PEAHost`
 
 `App/Shell/PEAHost.swift`. `@MainActor final class PEAHost: NSObject, NSMenuDelegate`.
 
-The host owns the tool list. It creates the tools with `Preferences.shared` (the type's `init` is private; do not construct another `Preferences`). `TextActionTool` also gets the clipboard tool, as a `ClipboardAccess` (see [Text Actions and the clipboard](#text-actions-and-the-clipboard)):
+The host owns the tool list. It creates the tools with `Preferences.shared` (the type's `init` is private; do not construct another `Preferences`). `TextActionTool` and `DictationTool` also get the clipboard tool, as a `ClipboardAccess` (see [Text Actions and the clipboard](#text-actions-and-the-clipboard)):
 
 ```swift
 let clipboard: ClipboardTool
 let windows: WindowTool
 let textActions: TextActionTool
-let tools: [any PEATool]   // [clipboard, windows, textActions]
+let dictation: DictationTool
+let tools: [any PEATool]   // [clipboard, windows, textActions, dictation]
 let hotKeys = HotKeyCenter()
 ```
 
@@ -72,13 +75,13 @@ let hotKeys = HotKeyCenter()
 
 What the host does:
 
-- `start()` calls `clipboard.start()`, then `textActions.start()` (which starts the mouse-selection watcher while `textActionsShowOnSelect` is on), then `bindHotKeys()`, then starts observing preferences.
-- `prepareForTermination()` calls `clipboard.prepareForTermination()` only. Windows has nothing to save.
+- `start()` calls `clipboard.start()`, then `textActions.start()` (which starts the mouse-selection watcher while `textActionsShowOnSelect` is on), then `dictation.start()` (which loads the speech model when macOS already has it), then `bindHotKeys()`, then starts observing preferences.
+- `prepareForTermination()` calls `dictation.prepareForTermination()` (cancel a recording), then `clipboard.prepareForTermination()`. Windows has nothing to save.
 - `handleRemoteNotification()` calls `clipboard.handleRemoteNotification()` only.
-- `bindHotKeys()` is the only caller of `hotKeys.unregisterAll()`. If `prefs.isCapturingShortcut` is true, it returns after that. Otherwise it calls `clipboard.installHotKeys(into:)`, then `windows.installHotKeys(into:)`, then `textActions.installHotKeys(into:)`.
+- `bindHotKeys()` is the only caller of `hotKeys.unregisterAll()`. If `prefs.isCapturingShortcut` is true, it returns after that. Otherwise it calls `clipboard.installHotKeys(into:)`, then `windows.installHotKeys(into:)`, then `textActions.installHotKeys(into:)`, then `dictation.installHotKeys(into:)`.
 - `menuNeedsUpdate(_:)` rebuilds the status menu. `AppDelegate` sets the status item's menu delegate to the host.
 
-`HotKeyCenter.unregisterAll()` does not reset `nextID`. `reregisterAll()` installs in sorted id order, so the first `register` after each `unregisterAll` keeps the lower id. Carbon `RegisterEventHotKey` gives the first registration the key. Tools are installed in tool-list order for that reason: on shared keys Clipboard beats Windows, and both beat Text Actions. Tools register only their own keys. `ShortcutField` takes a `reserved` list and beeps at a shortcut another PEA shortcut holds, so the overlap takes effort.
+`HotKeyCenter.unregisterAll()` does not reset `nextID`. `reregisterAll()` installs in sorted id order, so the first `register` after each `unregisterAll` keeps the lower id. Carbon `RegisterEventHotKey` gives the first registration the key. Tools are installed in tool-list order for that reason: on shared keys Clipboard beats Windows, both beat Text Actions, and all three beat Dictation. Tools register only their own keys. `ShortcutField` takes a `reserved` list and beeps at a shortcut another PEA shortcut holds, so the overlap takes effort.
 
 Rebind on the next main-queue turn after `Preferences.objectWillChange` or `prefs.$isCapturingShortcut`, because `@Published` fires before the new value is stored. `receive(on: RunLoop.main)`, then `bindHotKeys()`. `ShortcutField` in `App/Shortcut.swift` sets `isCapturingShortcut`. While it is true, every global shortcut, including Windows, stays unregistered.
 
@@ -173,7 +176,9 @@ Its footer says the menu bar's history and paste items work with the shortcuts o
 
 Text Actions adds `textActionsShowOnSelect` (default `true`: show the bar after a mouse selection or a second click on the cursor), `textActionsSwitchOnApps` (default `true`: turn on Accessibility in Chromium browsers and Electron apps), `textActionShortcutsEnabled` (default `true`, parallel to the other two switches), `textActionShortcut` (an `AppShortcut` stored as JSON like the clipboard shortcuts, default `.textActions` = ⌃⌥A), and `searchEngine` (a `SearchEngine` raw value, default `duckDuckGo`).
 
-Every tool has its own shortcut switch: `clipboardShortcutsEnabled`, `windowShortcutsEnabled`, and `textActionShortcutsEnabled`. Each is a `@Published` bool whose `didSet` writes it, registered with a default of `true` and read in `init` with `defaults.bool(forKey:)`. A new key follows the same pattern, so a settings domain that predates it gets the default. Do not rename existing keys; that would reset them. Pause recording (`recordingPaused`) is not a shortcut switch.
+Dictation adds `dictationShortcutsEnabled` (default `true`), `dictationShortcut` (default `.dictation` = ⌃⌥S), `dictationRemovesFillers` (default `true`), `dictationModelCleanup` (default `false`: the Apple Intelligence pass), `dictationAddsSpace` (default `true`), and `dictationVocabulary` (`[VocabularyEntry]` stored as JSON, default empty).
+
+Every tool has its own shortcut switch: `clipboardShortcutsEnabled`, `windowShortcutsEnabled`, `textActionShortcutsEnabled`, and `dictationShortcutsEnabled`. Each is a `@Published` bool whose `didSet` writes it, registered with a default of `true` and read in `init` with `defaults.bool(forKey:)`. A new key follows the same pattern, so a settings domain that predates it gets the default. Do not rename existing keys; that would reset them. Pause recording (`recordingPaused`) is not a shortcut switch.
 
 ## Hot keys per tool
 
@@ -186,6 +191,12 @@ Every tool has its own shortcut switch: `clipboardShortcutsEnabled`, `windowShor
 `WindowTool.installHotKeys` returns immediately when `windowShortcutsEnabled` is false. Otherwise it registers `WindowShortcut.all` in order, each calling `windows.perform(shortcut.action)`.
 
 `TextActionTool.installHotKeys` returns immediately when `textActionShortcutsEnabled` is false. Otherwise it registers `textActionShortcut`, which toggles the action bar.
+
+`DictationTool.installHotKeys` keeps a weak reference to the center, then takes Escape again if a recording is running (the host has just unregistered it). It returns there when `dictationShortcutsEnabled` is false. Otherwise it registers `dictationShortcut` with a press and a release callback.
+
+`HotKeyCenter` has two additions for Dictation. `register(_:modifiers:onPress:onRelease:)` also handles `kEventHotKeyReleased`. `registerTemporary` returns a token and `unregister(_:)` takes it back; Dictation holds Escape that way, only while it records. `unregisterAll()` drops temporary shortcuts too. A tool must not use `registerTemporary` for a shortcut it keeps.
+
+Because `bindHotKeys()` runs on every preference change, a held shortcut can be unregistered before its release arrives. Dictation doesn't depend on the release: it also reads the key's state while it records. See the [spec](specs/dictation.md#how-its-built).
 
 ## Text Actions and the clipboard
 
@@ -202,7 +213,7 @@ protocol ClipboardAccess: AnyObject {
 
 `ClipboardTool` implements it in an extension. `suspendRecording()` polls once (so a real copy from the last half second is kept), then calls `PasteboardMonitor.suspend()`, which makes `poll()` return early. `resumeRecording()` calls `resume()`, which marks the current change count as seen. Suspensions nest. `addToStack` records through the same secret rules as a copy, but ignores Pause Recording and the ignore list, and refuses text over `PasteboardMonitor.maxBytes`.
 
-`TextActionTool` holds the clipboard weakly and never sees `HistoryModel` or `PasteboardMonitor`. `Paster` gained `copy()` next to `paste()`; both post through the same keystroke code.
+`TextActionTool` holds the clipboard weakly and never sees `HistoryModel` or `PasteboardMonitor`. `DictationTool` does the same. It has its own `SelectionReader` and inserts text with `replaceSelection(with:)`; that method runs one paste at a time across every reader, because two overlapping pastes would each save the other's text as the old clipboard. When the app in front changed while the text was being finished, Dictation calls `addToStack` instead of pasting. `Paster` gained `copy()` next to `paste()`; both post through the same keystroke code.
 
 `HotKeyCenter`, `HotKey`, and `KeyboardLayout` are in `App/HotKeys.swift`. `AppShortcut` and `ShortcutField` are in `App/Shortcut.swift`.
 
@@ -240,11 +251,11 @@ protocol ClipboardAccess: AnyObject {
 
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` live in `project.yml`. `Config/Info.plist` reads `$(MARKETING_VERSION)` and `$(CURRENT_PROJECT_VERSION)`. Do not hard-code them there.
 
-1.2.0 added Text Actions. 1.1.0 added the tool shell and the clipboard shortcut switch. `project.yml` `sources` is the whole `App` directory, so a new folder under `App/` needs no source entry. There is one app target. Do not add another.
+1.3.0 added Dictation. 1.2.0 added Text Actions. 1.1.0 added the tool shell and the clipboard shortcut switch. `project.yml` `sources` is the whole `App` directory, so a new folder under `App/` needs no source entry. There is one app target. Do not add another.
 
 ## CI and local proof
 
-`.github/workflows/ci.yml` has two jobs. `build`, on `macos-15`, runs after checkout:
+`.github/workflows/ci.yml` has two jobs. `build`, on `macos-26`, runs after checkout. Dictation uses the macOS 26 Speech and FoundationModels APIs; `@available` keeps them off older Macs at run time, but compiling them needs the macOS 26 SDK, so the runner can't be older:
 
 1. `cd Core && swift test`
 2. `brew install xcodegen && xcodegen generate`
@@ -286,5 +297,12 @@ When a tool's shortcuts, settings, or behavior change, update its README section
 - `App/TextActions/SelectionWatcher.swift`
 - `App/TextActions/AccessibilitySwitch.swift`
 - `App/TextActions/TextActionSettingsView.swift`
+- `App/Dictation/DictationTool.swift`
+- `App/Dictation/Transcriber.swift` — the `Transcriber` protocol and `AppleTranscriber`
+- `App/Dictation/AudioCapture.swift`
+- `App/Dictation/LanguageCleanup.swift`
+- `App/Dictation/Deadline.swift`
+- `App/Dictation/DictationHUD.swift`
+- `App/Dictation/DictationSettingsView.swift`
 
 These are at `App/`. They are shell services, not tools: `HotKeys.swift`, `Shortcut.swift`, `Preferences.swift`, `Log.swift`, `main.swift`, `AppDelegate.swift`.

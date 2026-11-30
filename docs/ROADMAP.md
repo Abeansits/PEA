@@ -7,7 +7,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 - **macOS only.** AppKit and SwiftUI, public APIs, no third-party packages.
 - **One app.** One menu bar icon, one Settings window with a tab per tool.
 - **Off means off.** A tool that's switched off registers no shortcuts. Its menu items still run. Clipboard's shortcut switch is separate from Pause recording.
-- **Private.** Nothing leaves the Mac except your own iCloud sync. No analytics.
+- **Private.** Nothing leaves the Mac except your own iCloud sync. No analytics. Models that run on the Mac (Apple's speech and language models) are fine; macOS downloads them from Apple.
 - **Tested core.** Logic that doesn't need the OS goes in `PEACore` with unit tests; `App/<Tool>/` holds the OS glue.
 
 ## Tools
@@ -17,6 +17,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 | 1 | Clipboard | — | Shipped |
 | 2 | Windows | Magnet | Shipped. [Spec](specs/windows.md) |
 | 3 | Text actions | PopClip | Shipped. [Spec](specs/text-actions.md) |
+| 4 | Dictation | Wispr Flow, MacParakeet | Built, not yet tried with a microphone. [Spec](specs/dictation.md) |
 
 ### 1. Clipboard
 
@@ -44,6 +45,16 @@ Select text and get a small bar of actions next to it, like PopClip. [Spec](spec
 - **v1.1 (shipped):** a compact dark strip appears on its own after a mouse selection, without taking focus. Search, cut, copy, paste, open a link, push to the paste stack, change case (behind "Aa"), word count (behind "#"). Editing actions only in editable text. Clicking the cursor a second time shows Paste and Select All, like iOS. ⌃⌥A still opens it with keyboard focus, in any app.
 - **Reading the selection:** Accessibility's `AXSelectedText`. After ⌃⌥A only, where an app doesn't answer (Chrome, Electron apps), a synthetic ⌘C with clipboard recording suspended, and the old clipboard put back.
 - **Next:** show on selection in Chrome and Electron apps; a per-app off switch; more actions.
+
+### 4. Dictation
+
+Hold a shortcut, talk, let go, and the text is typed where the cursor is. [Spec](specs/dictation.md).
+
+- **v1 (built):** hold ⌃⌥S to talk, Esc to cancel, Apple's on-device speech model, "um" and "uh" removed, a vocabulary list, optional punctuation and spelling fixes by Apple Intelligence, text on the paste stack when you switched apps. Start and stop from the menu.
+- **Next:** try it on a Mac (the spec's test plan), then decide whether Apple's accuracy is enough. If it isn't, Parakeet behind the `Transcriber` protocol, which would be the first third-party package.
+- **Later:** a key with no letter, a language picker, the text near the cursor as context for cleanup.
+
+Left out on purpose: sending audio or text to a server, rewriting what was said, a history of dictations.
 
 ## Adding a tool
 

@@ -6,7 +6,8 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Dictation compiles against the macOS 26 SDK (Speech, FoundationModels).
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - name: Core tests
