@@ -24,6 +24,8 @@ enum SettingsWindow {
         let host = NSHostingController(rootView: view)
         // The window takes each tab's size when you switch to it.
         host.sizingOptions = .preferredContentSize
+        // The window's title is the selected tab's; without one it reads "Untitled".
+        host.title = label
         let item = NSTabViewItem(viewController: host)
         item.label = label
         item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)

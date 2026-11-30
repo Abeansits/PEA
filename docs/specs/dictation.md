@@ -1,6 +1,6 @@
 # Dictation: hold a key and talk
 
-Status: v1 built. The speech and cleanup code is tested against recorded speech, and the rules are unit-tested. It has not been tried with a real microphone and a held key yet; the [test plan](#test-plan-on-a-mac) is what's left.
+Status: v1 built. The speech and cleanup code is tested against recorded speech, and the rules are unit-tested. It works on one Mac with a real microphone, with the shortcut and with a hold key. The [test plan](#test-plan-on-a-mac) has not been gone through step by step.
 
 ## Goal
 
@@ -8,7 +8,6 @@ Hold a shortcut, say something, let go, and the text is typed where the cursor i
 
 ## Not in v1
 
-- A key with no letter (Fn, or a modifier alone). That needs an event tap and the Input Monitoring permission.
 - Languages picked in Settings. The speech model follows the Mac's language, and falls back to US English.
 - Spoken commands ("new line", "delete that").
 - Rewriting: changing tone, formatting lists, answering what was said.
@@ -24,6 +23,17 @@ Hold a shortcut, say something, let go, and the text is typed where the cursor i
 A press shorter than 0.25 s does nothing. A recording stops on its own after 5 minutes and inserts what was said. Sleep and locking the screen cancel it.
 
 The shortcut can be changed or switched off; Settings beeps at keys another PEA shortcut holds. On shared keys Clipboard wins, then Windows, then Text Actions, then Dictation.
+
+### One key instead of a shortcut
+
+**Hold to dictate** in Settings → Dictation also takes one key in place of the shortcut: click it, then press Right ⌥, Right ⌘, Right ⌃ or Fn on its own and let go. Typing a shortcut there goes back to a shortcut. Hold that key on its own and speak; everything above works the same. The left modifiers and ⇧ can't be used: Settings beeps.
+
+The key still works in shortcuts:
+
+- If another modifier is already down when it is pressed, nothing starts.
+- If another key goes down while it is held (⌥E), the recording is thrown away and nothing is inserted. The panel and the microphone light show for a moment.
+
+For Fn, System Settings → Keyboard → "Press 🌐 key to" should be Do Nothing; otherwise macOS acts on the key as well.
 
 ## Menu
 
@@ -93,8 +103,9 @@ Recording doesn't start without both; the panel says which is missing. Settings 
 
 ## How it's built
 
-- `Core/Sources/PEACore/Dictation.swift`: `DictationFlow` (when it records, when it stops), `TranscriptAssembler`, `TranscriptCleaner`, `VocabularyEntry`, `CleanupGuard`. Pure Foundation, tested on macOS and Linux.
+- `Core/Sources/PEACore/Dictation.swift`: `DictationFlow` (when it records, when it stops), `TranscriptAssembler`, `TranscriptCleaner`, `VocabularyEntry`, `CleanupGuard`, and `HoldKey` with `HoldKeyTracker` (a key held alone, or part of a shortcut). Pure Foundation, tested on macOS and Linux.
 - `App/Dictation/DictationTool.swift`: the `PEATool`. Feeds key and menu events to `DictationFlow` and does what it says.
+- `App/Dictation/HoldKeyMonitor.swift`: modifier keys going down and coming up, for a hold key.
 - `App/Dictation/Transcriber.swift`: the `Transcriber` protocol and `AppleTranscriber`.
 - `App/Dictation/AudioCapture.swift`: `AVAudioEngine` input, converted to the engine's format (16 kHz). When the input changes mid-recording (AirPods switching to their microphone mode), it restarts on the new input.
 - `App/Dictation/LanguageCleanup.swift`: the language model pass.
@@ -102,13 +113,15 @@ Recording doesn't start without both; the panel says which is missing. Settings 
 - `App/Dictation/DictationHUD.swift`: the panel.
 - `App/Dictation/DictationSettingsView.swift`.
 
+A hold key is not a hot key Carbon can register. `HoldKeyMonitor` watches modifier changes (`NSEvent` monitors for `flagsChanged`, one global and one for PEA's own windows) and `PEACore.HoldKeyTracker` decides what they mean: pressed alone, released, or interrupted by another key. Other modifiers arrive as the same events. Letters don't, and watching them would need the Input Monitoring permission. So while a held recording runs, the 20-times-a-second check also reads the count of key presses since login (`CGEventSource.counterForEventType`), and a change means a letter was typed.
+
 `HotKeyCenter` gained a release callback (`kEventHotKeyReleased`) and temporary shortcuts, used for Esc. Carbon doesn't promise the release when ⌃ or ⌥ is let go before the letter, and the host re-registers every shortcut whenever a preference changes. So while a held recording runs, the tool also reads the key's state 20 times a second (`CGEventSource.keyState`, no permission needed) and treats "up" as the release.
 
 Every recording has a number. A cancel raises it, and work that finishes for an older number is dropped.
 
 ## Test plan (on a Mac)
 
-None of this has been done yet.
+Not gone through step by step yet.
 
 1. Hold ⌃⌥S in TextEdit, say a sentence, let go: the text appears, with a trailing space, and the first and last words are there.
 2. Let go of ⌃⌥ before S, and S before ⌃⌥: both end the recording.
@@ -124,7 +137,12 @@ None of this has been done yet.
 12. A fresh install: the microphone prompt appears on the first hold, and the next hold records.
 13. Sleep the Mac mid-recording.
 
+14. Click Hold to dictate, press Right ⌥ and let go: the field says Right ⌥. Then hold it alone and speak, then let go. Then Right ⌥ + E, U (ü): the letter is typed and nothing is inserted.
+15. The same with PEA's Accessibility permission switched off.
+
 ## Open questions
+
+- Does macOS deliver modifier changes to PEA without the Accessibility permission? It was only tried from a process that had it. If it doesn't, a hold key needs that permission and Settings should say so.
 
 - Is Apple's accuracy good enough on real speech with names and jargon? If not: Parakeet through the `Transcriber` protocol, which breaks the no-packages rule.
 - Does the first word survive? The microphone takes a moment to start, and nothing marks when it is live except the panel appearing.
@@ -132,7 +150,7 @@ None of this has been done yet.
 
 ## Later
 
-- A key with no letter, behind the Input Monitoring permission.
+- Starting a hold key's recording a moment late, so a shortcut that uses the key never shows the panel.
 - Checking the text field, not only the app, before pasting.
 - The text near the cursor as context for the language model, so names are spelled the way they are on screen.
 - A language picker.

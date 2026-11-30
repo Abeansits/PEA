@@ -52,6 +52,9 @@ final class Preferences: ObservableObject {
     @Published var dictationShortcutsEnabled: Bool { didSet { defaults.set(dictationShortcutsEnabled, forKey: Key.dictationShortcutsEnabled) } }
     /// Held while speaking.
     @Published var dictationShortcut: AppShortcut { didSet { store(dictationShortcut, key: Key.dictationShortcut) } }
+    /// A modifier held on its own instead of `dictationShortcut`. Nil
+    /// means the shortcut.
+    @Published var dictationHoldKey: HoldKey? { didSet { defaults.set(dictationHoldKey?.rawValue ?? "", forKey: Key.dictationHoldKey) } }
     /// Take out "um" and "uh".
     @Published var dictationRemovesFillers: Bool { didSet { defaults.set(dictationRemovesFillers, forKey: Key.dictationRemovesFillers) } }
     /// Let the on-device language model fix punctuation and spelling.
@@ -97,6 +100,7 @@ final class Preferences: ObservableObject {
         static let searchEngine = "searchEngine"
         static let dictationShortcutsEnabled = "dictationShortcutsEnabled"
         static let dictationShortcut = "dictationShortcut"
+        static let dictationHoldKey = "dictationHoldKey"
         static let dictationRemovesFillers = "dictationRemovesFillers"
         static let dictationModelCleanup = "dictationModelCleanup"
         static let dictationAddsSpace = "dictationAddsSpace"
@@ -157,6 +161,7 @@ final class Preferences: ObservableObject {
         searchEngine = SearchEngine(rawValue: defaults.string(forKey: Key.searchEngine) ?? "") ?? .duckDuckGo
         dictationShortcutsEnabled = defaults.bool(forKey: Key.dictationShortcutsEnabled)
         dictationShortcut = Self.loadShortcut(Key.dictationShortcut, from: defaults, fallback: .dictation)
+        dictationHoldKey = HoldKey(rawValue: defaults.string(forKey: Key.dictationHoldKey) ?? "")
         dictationRemovesFillers = defaults.bool(forKey: Key.dictationRemovesFillers)
         dictationModelCleanup = defaults.bool(forKey: Key.dictationModelCleanup)
         dictationAddsSpace = defaults.bool(forKey: Key.dictationAddsSpace)

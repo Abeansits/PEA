@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import PEACore
 import SwiftUI
 
 /// A global shortcut. At least one of ⌘, ⌥, or ⌃ is required, so a plain
@@ -85,6 +86,10 @@ struct AppShortcut: Codable, Equatable {
 struct ShortcutField: View {
     let title: String
     @Binding var shortcut: AppShortcut
+    /// Set by a field that also takes one modifier key pressed on its own
+    /// (Dictation). While it holds a key, that key is shown and `shortcut`
+    /// is not in use.
+    var holdKey: Binding<HoldKey?>?
     /// Shortcuts PEA already uses elsewhere. Typing one beeps.
     var reserved: [AppShortcut]
     var onRecording: (Bool) -> Void
@@ -94,7 +99,7 @@ struct ShortcutField: View {
 
     var body: some View {
         LabeledContent(title) {
-            Button(recording ? "Type a shortcut…" : shortcut.symbols) {
+            Button(recording ? prompt : holdKey?.wrappedValue?.label ?? shortcut.symbols) {
                 recording.toggle()
             }
             .buttonStyle(.bordered)
@@ -122,6 +127,10 @@ struct ShortcutField: View {
         }
     }
 
+    private var prompt: String {
+        holdKey == nil ? "Type a shortcut…" : "Shortcut, or one key…"
+    }
+
     /// Never called from inside the key monitor, so stopping it here is safe.
     private func endRecording() {
         guard recording else { return }
@@ -134,7 +143,29 @@ struct ShortcutField: View {
         let shortcut = $shortcut
         let recording = $recording
         let reserved = reserved
-        keys.start { event in
+        let holdKey = holdKey
+        // One per key: whichever is pressed and let go on its own wins.
+        var trackers = holdKey == nil ? [] : HoldKey.allCases.map(HoldKeyTracker.init)
+        var typed = false
+        keys.start(modifiers: holdKey != nil) { event in
+            if event.type == .flagsChanged {
+                let flags = event.modifierFlags
+                for index in trackers.indices
+                where trackers[index].modifiersChanged(keyCode: event.keyCode, flags: flags.rawValue) == .released {
+                    holdKey?.wrappedValue = trackers[index].key
+                    recording.wrappedValue = false
+                    return
+                }
+                // Everything is up again and nothing was taken: a modifier
+                // that can't be a hold key (the left ones, ⇧).
+                if flags.intersection([.command, .option, .control, .shift, .function]).isEmpty {
+                    if !typed { NSSound.beep() }
+                    typed = false
+                }
+                return
+            }
+            typed = true
+            for index in trackers.indices { _ = trackers[index].otherKeyPressed() }
             if event.keyCode == UInt16(kVK_Escape) {
                 recording.wrappedValue = false
                 return
@@ -144,6 +175,7 @@ struct ShortcutField: View {
                 return
             }
             shortcut.wrappedValue = next
+            holdKey?.wrappedValue = nil
             recording.wrappedValue = false
         }
     }
@@ -152,11 +184,13 @@ struct ShortcutField: View {
 private final class KeyMonitor {
     private var token: Any?
 
-    func start(_ handle: @escaping (NSEvent) -> Void) {
+    /// Key presses are swallowed. Modifier changes, when asked for, are
+    /// passed on.
+    func start(modifiers: Bool = false, _ handle: @escaping (NSEvent) -> Void) {
         stop()
-        token = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+        token = NSEvent.addLocalMonitorForEvents(matching: modifiers ? [.keyDown, .flagsChanged] : .keyDown) { event in
             handle(event)
-            return nil
+            return event.type == .flagsChanged ? event : nil
         }
     }
 

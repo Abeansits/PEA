@@ -3,6 +3,77 @@ import XCTest
 @testable import PEACore
 
 final class DictationTests: XCTestCase {
+    // MARK: Hold key
+
+    private let rightOption: UInt = 0x8_0000 | 0x40
+    private let leftShift: UInt = 0x2_0000 | 0x2
+
+    func testAHoldKeyPressedAloneIsPressedAndReleased() {
+        var tracker = HoldKeyTracker(key: .rightOption)
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 61, flags: rightOption), .pressed)
+        XCTAssertTrue(tracker.isHeld)
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 61, flags: 0), .released)
+        XCTAssertFalse(tracker.isHeld)
+    }
+
+    func testTheLeftKeyOfThePairIsNotTheHoldKey() {
+        var tracker = HoldKeyTracker(key: .rightOption)
+        XCTAssertNil(tracker.modifiersChanged(keyCode: 58, flags: 0x8_0000 | 0x20))
+        XCTAssertNil(tracker.modifiersChanged(keyCode: 58, flags: 0))
+    }
+
+    func testAHoldKeyPressedAfterAnotherModifierIsAShortcut() {
+        var tracker = HoldKeyTracker(key: .rightOption)
+        XCTAssertNil(tracker.modifiersChanged(keyCode: 56, flags: leftShift))
+        XCTAssertNil(tracker.modifiersChanged(keyCode: 61, flags: leftShift | rightOption))
+        XCTAssertNil(tracker.modifiersChanged(keyCode: 61, flags: leftShift))
+        // Both keys of the pair.
+        XCTAssertNil(tracker.modifiersChanged(keyCode: 61, flags: rightOption | 0x20))
+    }
+
+    func testAnotherModifierJoiningInterrupts() {
+        var tracker = HoldKeyTracker(key: .rightOption)
+        _ = tracker.modifiersChanged(keyCode: 61, flags: rightOption)
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 56, flags: rightOption | leftShift), .interrupted)
+        // Letting go afterwards says nothing more.
+        XCTAssertNil(tracker.modifiersChanged(keyCode: 56, flags: rightOption))
+        XCTAssertNil(tracker.modifiersChanged(keyCode: 61, flags: 0))
+    }
+
+    func testALetterWhileHeldInterrupts() {
+        var tracker = HoldKeyTracker(key: .rightCommand)
+        XCTAssertNil(tracker.otherKeyPressed())
+        _ = tracker.modifiersChanged(keyCode: 54, flags: 0x10_0000 | 0x10)
+        XCTAssertEqual(tracker.otherKeyPressed(), .interrupted)
+        XCTAssertNil(tracker.otherKeyPressed())
+        XCTAssertNil(tracker.modifiersChanged(keyCode: 54, flags: 0))
+    }
+
+    func testCapsLockDoesNotCount() {
+        var tracker = HoldKeyTracker(key: .function)
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 63, flags: 0x80_0000 | 0x1_0000), .pressed)
+        XCTAssertNil(tracker.modifiersChanged(keyCode: 57, flags: 0x80_0000))
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 63, flags: 0), .released)
+    }
+
+    func testAMissedReleaseDoesNotBlockTheNextPress() {
+        var tracker = HoldKeyTracker(key: .rightOption)
+        _ = tracker.modifiersChanged(keyCode: 61, flags: rightOption)
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 61, flags: rightOption), .pressed)
+        // The release shows up in a later change of another key.
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 57, flags: 0), .released)
+    }
+
+    func testAnInterruptedHoldCancelsInsteadOfInserting() {
+        var flow = DictationFlow()
+        var tracker = HoldKeyTracker(key: .rightOption)
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 61, flags: rightOption), .pressed)
+        _ = flow.handle(.shortcutPressed(at: 10))
+        XCTAssertEqual(tracker.otherKeyPressed(), .interrupted)
+        XCTAssertEqual(flow.handle(.cancelled), .discard)
+        XCTAssertEqual(flow.state, .idle)
+    }
+
     // MARK: Flow
 
     func testHoldingRecordsAndReleasingInserts() {
