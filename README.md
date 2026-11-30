@@ -82,7 +82,7 @@ Settings → Dictation changes the shortcut, switches the cleanup steps, holds t
 
 ## Build & install
 
-Requirements: macOS 14+, Xcode 16+, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+Requirements: Xcode 26+ to build (Dictation compiles against the macOS 26 SDK), macOS 14+ to run (Dictation itself needs macOS 26), [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 
 On a new Mac, check that the build tools point at Xcode: `xcode-select -p` should print a path inside `Xcode.app`. Installing Homebrew points them at the Command Line Tools instead, and then `make install` stops with "xcodebuild requires Xcode". Fix it once with:
 
