@@ -71,7 +71,7 @@ It appears on its own in apps that share their text through **Accessibility**: n
 
 ## Dictation
 
-Hold **⌃⌥S**, say something, and let go. The text is typed where the cursor is, in any app. A small panel at the bottom of the screen shows the words as they are recognized. **Esc** cancels. A quick tap does nothing.
+Hold **⌃⌥S**, say something, and let go. If a shortcut is awkward to hold, Settings → Dictation can make it one key instead: Right ⌥, Right ⌘, Right ⌃ or Fn, held on its own. The text is typed where the cursor is, in any app. A small panel at the bottom of the screen shows the words as they are recognized. **Esc** cancels. A quick tap does nothing.
 
 - **On your Mac.** Apple's on-device speech model does the listening. No audio or text leaves the Mac, and dictated text isn't kept in clipboard history. It needs macOS 26 or later and the microphone permission.
 - **Cleanup.** "Um" and "uh" are removed. A vocabulary list in Settings fixes names and jargon the recognizer gets wrong ("pool request" → "pull request"). Optionally, Apple Intelligence fixes punctuation and spelling, also on the Mac; its version is only used when it kept every word, number and "not".
@@ -191,7 +191,7 @@ Text Actions:
 Dictation:
 
 - It needs macOS 26 or later, and the speech model follows the Mac's language (US English when there's no model for it).
-- The shortcut needs a letter; Fn or a modifier alone can't be used.
+- A hold key that is also used in a shortcut (Right ⌥ + E) shows the panel for a moment before the shortcut wins.
 - It checks which app is in front before pasting, not which text field.
 - The recognizer has no custom vocabulary. The vocabulary list replaces words after they've been heard wrong.
 - `log stream --predicate 'subsystem == "PEA" AND category == "dictation"' --level info` shows timings and failures, never what was said.

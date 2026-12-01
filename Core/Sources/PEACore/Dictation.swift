@@ -98,6 +98,108 @@ public struct DictationFlow: Equatable, Sendable {
     }
 }
 
+// MARK: Hold key
+
+/// A modifier key that records while it is held on its own, instead of a
+/// shortcut with a letter.
+public enum HoldKey: String, Codable, CaseIterable, Sendable {
+    case rightOption
+    case rightCommand
+    case rightControl
+    case function
+
+    /// The virtual key code. Modifier keys have the same one on every
+    /// keyboard layout.
+    public var keyCode: UInt16 {
+        switch self {
+        case .rightOption: return 61
+        case .rightCommand: return 54
+        case .rightControl: return 62
+        case .function: return 63
+        }
+    }
+
+    /// The bit this key alone sets in an event's modifier flags. The left
+    /// and right keys of a pair have a bit each.
+    var flag: UInt {
+        switch self {
+        case .rightOption: return 0x40
+        case .rightCommand: return 0x10
+        case .rightControl: return 0x2000
+        case .function: return 0x80_0000
+        }
+    }
+
+    /// ⇧ ⌃ ⌥ ⌘ as a pair, whichever side: set by keyboards and remappers
+    /// that leave the per-side bits out.
+    private var pairFlag: UInt {
+        switch self {
+        case .rightOption: return 0x8_0000
+        case .rightCommand: return 0x10_0000
+        case .rightControl: return 0x4_0000
+        case .function: return 0
+        }
+    }
+
+    /// Every other modifier key: the per-side bits, the pairs this key
+    /// isn't part of, and Fn. Caps Lock is left out; it is a state.
+    var otherFlags: UInt {
+        let sides: UInt = 0x1 | 0x2 | 0x4 | 0x8 | 0x10 | 0x20 | 0x40 | 0x2000
+        let pairs: UInt = 0x2_0000 | 0x4_0000 | 0x8_0000 | 0x10_0000
+        return ((sides | 0x80_0000) & ~flag) | (pairs & ~pairFlag)
+    }
+}
+
+/// Tells a hold key pressed on its own from the same key used in a
+/// shortcut. The app feeds it modifier changes and other key presses.
+public struct HoldKeyTracker: Equatable, Sendable {
+    public enum Signal: Equatable, Sendable {
+        /// The key went down with no other modifier held.
+        case pressed
+        case released
+        /// Another key joined in: this is a shortcut, not dictation.
+        case interrupted
+    }
+
+    public let key: HoldKey
+    public private(set) var isHeld = false
+
+    public init(key: HoldKey) {
+        self.key = key
+    }
+
+    /// A modifier key went down or came up. `keyCode` is that key, and
+    /// `flags` are the event's modifier flags, per-side bits included.
+    public mutating func modifiersChanged(keyCode: UInt16, flags: UInt) -> Signal? {
+        let isDown = flags & key.flag != 0
+        let othersDown = flags & key.otherFlags != 0
+        if keyCode == key.keyCode, isDown {
+            // ⇧ was already down: that is ⇧⌥, not dictation.
+            guard !othersDown else { return nil }
+            // Also when it was held already: its release was missed.
+            isHeld = true
+            return .pressed
+        }
+        guard isHeld else { return nil }
+        if !isDown {
+            isHeld = false
+            return .released
+        }
+        if othersDown {
+            isHeld = false
+            return .interrupted
+        }
+        return nil
+    }
+
+    /// A key that isn't a modifier went down.
+    public mutating func otherKeyPressed() -> Signal? {
+        guard isHeld else { return nil }
+        isHeld = false
+        return .interrupted
+    }
+}
+
 // MARK: Transcript
 
 /// Builds the text from a recognizer's results: finished pieces are kept,

@@ -54,6 +54,10 @@ final class DictationTool: NSObject, PEATool {
     private weak var hotKeys: HotKeyCenter?
     private var escapeTokens: [UInt32] = []
     private var keyWatch: Timer?
+    private let holdKeys = HoldKeyMonitor()
+    private var holdTracker: HoldKeyTracker?
+    /// `HoldKeyMonitor.keyPresses` when the hold key went down.
+    private var keyPressesAtPress: UInt32 = 0
     private var limitTimer: Timer?
     private var observers: [NSObjectProtocol] = []
 
@@ -109,7 +113,19 @@ final class DictationTool: NSObject, PEATool {
         // The host just unregistered everything, Escape included.
         escapeTokens = []
         if flow.state != .idle { holdEscape() }
-        guard prefs.dictationShortcutsEnabled else { return }
+        let holdKey = prefs.dictationShortcutsEnabled ? prefs.dictationHoldKey : nil
+        // Kept across re-installs: the key may be held right now.
+        if holdTracker?.key != holdKey {
+            holdTracker = holdKey.map(HoldKeyTracker.init)
+        }
+        if holdKey == nil {
+            holdKeys.stop()
+        } else {
+            holdKeys.start { [weak self] keyCode, flags in
+                self?.handle(self?.holdTracker?.modifiersChanged(keyCode: keyCode, flags: flags))
+            }
+        }
+        guard prefs.dictationShortcutsEnabled, holdKey == nil else { return }
         let shortcut = prefs.dictationShortcut
         center.register(
             shortcut.character, modifiers: shortcut.carbonModifiers,
@@ -123,7 +139,7 @@ final class DictationTool: NSObject, PEATool {
         let toggle = NSMenuItem(
             title: flow.state == .idle ? "Start Dictation" : "Stop Dictation",
             action: #selector(toggleFromMenu),
-            keyEquivalent: prefs.dictationShortcutsEnabled ? shortcut.key : ""
+            keyEquivalent: prefs.dictationShortcutsEnabled && prefs.dictationHoldKey == nil ? shortcut.key : ""
         )
         toggle.keyEquivalentModifierMask = shortcut.modifierFlags
         toggle.target = self
@@ -143,6 +159,24 @@ final class DictationTool: NSObject, PEATool {
         case .finishAndInsert: finishAndInsert()
         case .discard: discard()
         case nil: break
+        }
+    }
+
+    private func handle(_ signal: HoldKeyTracker.Signal?) {
+        switch signal {
+        case .pressed:
+            // Settings is waiting for a shortcut; ⌥ may be part of it.
+            guard !prefs.isCapturingShortcut else { return }
+            keyPressesAtPress = HoldKeyMonitor.keyPresses
+            send(.shortcutPressed(at: Self.now))
+        case .released:
+            send(.shortcutReleased(at: Self.now))
+        case .interrupted:
+            // ⌥E, not dictation. A recording the menu started, or text
+            // that is being finished, is left alone.
+            if case .recording(.hold, _) = flow.state { send(.cancelled) }
+        case nil:
+            break
         }
     }
 
@@ -280,12 +314,23 @@ final class DictationTool: NSObject, PEATool {
     /// ⌃ or ⌥ is let go first, and not at all if Settings rebinds the
     /// shortcuts meanwhile. So while a held recording runs, the key itself
     /// is watched too. Reading its state needs no permission.
+    ///
+    /// A hold key is watched the same way, and so is every other key: a
+    /// letter typed while it is held makes it a shortcut (⌥E), and the
+    /// recording is thrown away.
     private func watchKey() {
         guard case .recording(.hold, _) = flow.state else { return }
+        let holdKey = holdTracker?.key
         let character = prefs.dictationShortcut.character
-        guard let key = KeyboardLayout.keyCode(for: character) ?? KeyboardLayout.ansiKeyCode(for: character) else { return }
+        guard let key = holdKey?.keyCode ?? KeyboardLayout.keyCode(for: character) ?? KeyboardLayout.ansiKeyCode(for: character) else { return }
         var sawDown = false
         keyWatch = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            if holdKey != nil {
+                MainActor.assumeIsolated {
+                    guard let self, HoldKeyMonitor.keyPresses != self.keyPressesAtPress else { return }
+                    self.handle(self.holdTracker?.otherKeyPressed())
+                }
+            }
             if CGEventSource.keyState(.hidSystemState, key: key) {
                 sawDown = true
             } else if sawDown {
@@ -302,11 +347,13 @@ final class DictationTool: NSObject, PEATool {
     }
 
     /// Escape cancels, and only belongs to PEA while dictation runs. A
-    /// hot key matches its modifiers exactly, and ⌃⌥ are still down while
-    /// the shortcut is held, so Escape is taken with and without them.
+    /// hot key matches its modifiers exactly, and ⌃⌥ (or the hold key)
+    /// are still down while recording, so Escape is taken with and
+    /// without them.
     private func holdEscape() {
         guard escapeTokens.isEmpty, let hotKeys else { return }
-        for modifiers in Set([0, prefs.dictationShortcut.carbonModifiers]) {
+        let held = holdTracker?.key.carbonModifiers ?? prefs.dictationShortcut.carbonModifiers
+        for modifiers in Set([0, held]) {
             let token = hotKeys.registerTemporary(.code(kVK_Escape), modifiers: modifiers) { [weak self] in
                 self?.send(.cancelled)
             }

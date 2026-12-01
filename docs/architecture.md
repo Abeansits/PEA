@@ -176,7 +176,7 @@ Its footer says the menu bar's history and paste items work with the shortcuts o
 
 Text Actions adds `textActionsShowOnSelect` (default `true`: show the bar after a mouse selection or a second click on the cursor), `textActionsSwitchOnApps` (default `true`: turn on Accessibility in Chromium browsers and Electron apps), `textActionShortcutsEnabled` (default `true`, parallel to the other two switches), `textActionShortcut` (an `AppShortcut` stored as JSON like the clipboard shortcuts, default `.textActions` = ⌃⌥A), and `searchEngine` (a `SearchEngine` raw value, default `duckDuckGo`).
 
-Dictation adds `dictationShortcutsEnabled` (default `true`), `dictationShortcut` (default `.dictation` = ⌃⌥S), `dictationRemovesFillers` (default `true`), `dictationModelCleanup` (default `false`: the Apple Intelligence pass), `dictationAddsSpace` (default `true`), and `dictationVocabulary` (`[VocabularyEntry]` stored as JSON, default empty).
+Dictation adds `dictationShortcutsEnabled` (default `true`), `dictationShortcut` (default `.dictation` = ⌃⌥S), `dictationHoldKey` (a `HoldKey?` stored as its raw value, default none: a modifier held alone replaces the shortcut), `dictationRemovesFillers` (default `true`), `dictationModelCleanup` (default `false`: the Apple Intelligence pass), `dictationAddsSpace` (default `true`), and `dictationVocabulary` (`[VocabularyEntry]` stored as JSON, default empty).
 
 Every tool has its own shortcut switch: `clipboardShortcutsEnabled`, `windowShortcutsEnabled`, `textActionShortcutsEnabled`, and `dictationShortcutsEnabled`. Each is a `@Published` bool whose `didSet` writes it, registered with a default of `true` and read in `init` with `defaults.bool(forKey:)`. A new key follows the same pattern, so a settings domain that predates it gets the default. Do not rename existing keys; that would reset them. Pause recording (`recordingPaused`) is not a shortcut switch.
 
@@ -192,7 +192,7 @@ Every tool has its own shortcut switch: `clipboardShortcutsEnabled`, `windowShor
 
 `TextActionTool.installHotKeys` returns immediately when `textActionShortcutsEnabled` is false. Otherwise it registers `textActionShortcut`, which toggles the action bar.
 
-`DictationTool.installHotKeys` keeps a weak reference to the center, then takes Escape again if a recording is running (the host has just unregistered it). It returns there when `dictationShortcutsEnabled` is false. Otherwise it registers `dictationShortcut` with a press and a release callback.
+`DictationTool.installHotKeys` keeps a weak reference to the center, then takes Escape again if a recording is running (the host has just unregistered it). It returns there when `dictationShortcutsEnabled` is false. Otherwise it registers `dictationShortcut` with a press and a release callback. When `dictationHoldKey` is set it registers nothing with the center: it starts its own `HoldKeyMonitor` instead, and stops it when the key or the switch is off. The monitor is not a hot key, so `unregisterAll()` doesn't touch it.
 
 `HotKeyCenter` has two additions for Dictation. `register(_:modifiers:onPress:onRelease:)` also handles `kEventHotKeyReleased`. `registerTemporary` returns a token and `unregister(_:)` takes it back; Dictation holds Escape that way, only while it records. `unregisterAll()` drops temporary shortcuts too. A tool must not use `registerTemporary` for a shortcut it keeps.
 
@@ -298,6 +298,7 @@ When a tool's shortcuts, settings, or behavior change, update its README section
 - `App/TextActions/AccessibilitySwitch.swift`
 - `App/TextActions/TextActionSettingsView.swift`
 - `App/Dictation/DictationTool.swift`
+- `App/Dictation/HoldKeyMonitor.swift`
 - `App/Dictation/Transcriber.swift` — the `Transcriber` protocol and `AppleTranscriber`
 - `App/Dictation/AudioCapture.swift`
 - `App/Dictation/LanguageCleanup.swift`

@@ -18,14 +18,30 @@ struct DictationSettingsView: View {
             + WindowShortcut.letterShortcuts
     }
 
+    private var holdHelp: String {
+        let common = "speak, and let go: the text is typed where the cursor is. Esc cancels. A quick tap does nothing."
+        let change = "To change it, click it, then type a shortcut with ⌘, ⌥ or ⌃, or press one key on its own: Right ⌥, Right ⌘, Right ⌃ or Fn."
+        switch prefs.dictationHoldKey {
+        case nil:
+            return "Hold the shortcut, \(common) \(change)"
+        case .function:
+            return "Hold Fn on its own, \(common) Fn with another key works as before. Set System Settings → Keyboard → “Press 🌐 key to” to Do Nothing, or macOS acts on the key too. \(change)"
+        case let key?:
+            return "Hold \(key.label) on its own, \(common) \(key.label) with another key works as before. \(change)"
+        }
+    }
+
     var body: some View {
         Form {
             Section {
                 Toggle("Dictation shortcut", isOn: $prefs.dictationShortcutsEnabled)
-                ShortcutField(title: "Hold to dictate", shortcut: $prefs.dictationShortcut, reserved: reserved) {
+                ShortcutField(
+                    title: "Hold to dictate", shortcut: $prefs.dictationShortcut,
+                    holdKey: $prefs.dictationHoldKey, reserved: reserved
+                ) {
                     prefs.isCapturingShortcut = $0
                 }
-                Text("Hold the shortcut, speak, and let go: the text is typed where the cursor is. Esc cancels. A quick tap does nothing. Click the shortcut to type a new one. It needs ⌘, ⌥, or ⌃.")
+                Text(holdHelp)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } header: {

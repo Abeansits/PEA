@@ -17,7 +17,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 | 1 | Clipboard | — | Shipped |
 | 2 | Windows | Magnet | Shipped. [Spec](specs/windows.md) |
 | 3 | Text actions | PopClip | Shipped. [Spec](specs/text-actions.md) |
-| 4 | Dictation | Wispr Flow, MacParakeet | Built, not yet tried with a microphone. [Spec](specs/dictation.md) |
+| 4 | Dictation | Wispr Flow, MacParakeet | Built and tried on one Mac; the full test plan is not done. [Spec](specs/dictation.md) |
 
 ### 1. Clipboard
 
@@ -50,9 +50,9 @@ Select text and get a small bar of actions next to it, like PopClip. [Spec](spec
 
 Hold a shortcut, talk, let go, and the text is typed where the cursor is. [Spec](specs/dictation.md).
 
-- **v1 (built):** hold ⌃⌥S to talk, Esc to cancel, Apple's on-device speech model, "um" and "uh" removed, a vocabulary list, optional punctuation and spelling fixes by Apple Intelligence, text on the paste stack when you switched apps. Start and stop from the menu.
+- **v1 (built):** hold ⌃⌥S (or one key: Right ⌥, Right ⌘, Right ⌃, Fn) to talk, Esc to cancel, Apple's on-device speech model, "um" and "uh" removed, a vocabulary list, optional punctuation and spelling fixes by Apple Intelligence, text on the paste stack when you switched apps. Start and stop from the menu.
 - **Next:** try it on a Mac (the spec's test plan), then decide whether Apple's accuracy is enough. If it isn't, Parakeet behind the `Transcriber` protocol, which would be the first third-party package.
-- **Later:** a key with no letter, a language picker, the text near the cursor as context for cleanup.
+- **Later:** a language picker, the text near the cursor as context for cleanup.
 
 Left out on purpose: sending audio or text to a server, rewriting what was said, a history of dictations.
 
