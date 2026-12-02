@@ -17,6 +17,8 @@ final class HotKeyCenter {
         let key: HotKey
         let modifiers: UInt32
         let action: () -> Void
+        /// Runs when the key comes back up. Hold-to-talk needs it.
+        let release: (() -> Void)?
         var ref: EventHotKeyRef?
     }
 
@@ -26,7 +28,10 @@ final class HotKeyCenter {
     private static let signature: OSType = 0x5045_4121 // 'PEA!'
 
     init() {
-        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        let specs = [
+            EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
+            EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased)),
+        ]
         InstallEventHandler(GetApplicationEventTarget(), { _, event, userData -> OSStatus in
             guard let event, let userData else { return OSStatus(eventNotHandledErr) }
             var hotKeyID = EventHotKeyID()
@@ -36,9 +41,17 @@ final class HotKeyCenter {
             )
             guard status == noErr else { return status }
             let center = Unmanaged<HotKeyCenter>.fromOpaque(userData).takeUnretainedValue()
-            MainActor.assumeIsolated { center.entries[hotKeyID.id]?.action() }
+            let released = GetEventKind(event) == UInt32(kEventHotKeyReleased)
+            MainActor.assumeIsolated {
+                guard let entry = center.entries[hotKeyID.id] else { return }
+                if released {
+                    entry.release?()
+                } else {
+                    entry.action()
+                }
+            }
             return noErr
-        }, 1, &spec, Unmanaged.passUnretained(self).toOpaque(), &handler)
+        }, specs.count, specs, Unmanaged.passUnretained(self).toOpaque(), &handler)
 
         // Shortcuts are bound to key codes, so follow keyboard layout switches.
         DistributedNotificationCenter.default().addObserver(
@@ -57,10 +70,46 @@ final class HotKeyCenter {
 
     @discardableResult
     func register(_ key: HotKey, modifiers: UInt32, action: @escaping () -> Void) -> Bool {
+        add(key, modifiers: modifiers, action: action, onRelease: nil).installed
+    }
+
+    /// A shortcut that also reports the key coming back up. Carbon doesn't
+    /// promise the release when ⌃ or ⌥ is let go first, so a caller that
+    /// depends on it should also watch the key itself.
+    @discardableResult
+    func register(
+        _ character: Character, modifiers: UInt32,
+        onPress: @escaping () -> Void, onRelease: @escaping () -> Void
+    ) -> Bool {
+        add(.character(character), modifiers: modifiers, action: onPress, onRelease: onRelease).installed
+    }
+
+    /// A shortcut held only for a moment (Escape while dictating). Returns
+    /// a token for `unregister`, or nil when the key couldn't be taken.
+    /// `unregisterAll()` drops it like any other.
+    func registerTemporary(_ key: HotKey, modifiers: UInt32, action: @escaping () -> Void) -> UInt32? {
+        let (id, installed) = add(key, modifiers: modifiers, action: action, onRelease: nil)
+        guard installed else {
+            entries[id] = nil
+            return nil
+        }
+        return id
+    }
+
+    func unregister(_ token: UInt32) {
+        guard let entry = entries.removeValue(forKey: token) else { return }
+        if let ref = entry.ref { UnregisterEventHotKey(ref) }
+    }
+
+    /// A shortcut that couldn't be installed stays in `entries`: a
+    /// keyboard layout switch tries it again.
+    private func add(
+        _ key: HotKey, modifiers: UInt32, action: @escaping () -> Void, onRelease: (() -> Void)?
+    ) -> (id: UInt32, installed: Bool) {
         let id = nextID
         nextID += 1
-        entries[id] = Entry(key: key, modifiers: modifiers, action: action)
-        return install(id)
+        entries[id] = Entry(key: key, modifiers: modifiers, action: action, release: onRelease)
+        return (id, install(id))
     }
 
     private func install(_ id: UInt32) -> Bool {

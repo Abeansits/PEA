@@ -7,7 +7,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 - **macOS only.** AppKit and SwiftUI, public APIs, no third-party packages.
 - **One app.** One menu bar icon, one Settings window with a tab per tool.
 - **Off means off.** A tool that's switched off registers no shortcuts. Its menu items still run. Clipboard's shortcut switch is separate from Pause recording. Mouse has no shortcuts; its switch removes the button tap.
-- **Private.** Nothing leaves the Mac except your own iCloud sync. No analytics.
+- **Private.** Nothing leaves the Mac except your own iCloud sync. No analytics. Models that run on the Mac (Apple's speech and language models) are fine; macOS downloads them from Apple.
 - **Tested core.** Logic that doesn't need the OS goes in `PEACore` with unit tests; `App/<Tool>/` holds the OS glue.
 
 ## Tools
@@ -17,7 +17,8 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 | 1 | Clipboard | — | Shipped |
 | 2 | Windows | Magnet | Shipped. [Spec](specs/windows.md) |
 | 3 | Text actions | PopClip | Shipped. [Spec](specs/text-actions.md) |
-| 4 | Mouse | Logi Options+, SensibleSideButtons | Built, testing. [Spec](specs/mouse.md) |
+| 4 | Dictation | Wispr Flow, MacParakeet | Built and tried on one Mac; the full test plan is not done. [Spec](specs/dictation.md) |
+| 5 | Mouse | Logi Options+, SensibleSideButtons | Built, testing. [Spec](specs/mouse.md) |
 
 ### 1. Clipboard
 
@@ -46,7 +47,17 @@ Select text and get a small bar of actions next to it, like PopClip. [Spec](spec
 - **Reading the selection:** Accessibility's `AXSelectedText`. After ⌃⌥A only, where an app doesn't answer (Chrome, Electron apps), a synthetic ⌘C with clipboard recording suspended, and the old clipboard put back.
 - **Next:** show on selection in Chrome and Electron apps; a per-app off switch; more actions.
 
-### 4. Mouse
+### 4. Dictation
+
+Hold a shortcut, talk, let go, and the text is typed where the cursor is. [Spec](specs/dictation.md).
+
+- **v1 (built):** hold ⌃⌥S (or one key: Right ⌥, Right ⌘, Right ⌃, Fn) to talk, Esc to cancel, Apple's on-device speech model, "um" and "uh" removed, a vocabulary list, optional punctuation and spelling fixes by Apple Intelligence, text on the paste stack when you switched apps. Start and stop from the menu.
+- **Next:** try it on a Mac (the spec's test plan), then decide whether Apple's accuracy is enough. If it isn't, Parakeet behind the `Transcriber` protocol, which would be the first third-party package.
+- **Later:** a language picker, the text near the cursor as context for cleanup.
+
+Left out on purpose: sending audio or text to a server, rewriting what was said, a history of dictations.
+
+### 5. Mouse
 
 Make the side buttons work in every app, with no vendor software. [Spec](specs/mouse.md).
 

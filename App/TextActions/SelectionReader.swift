@@ -140,6 +140,21 @@ final class SelectionReader {
     /// in every app and leaves one undo step there. Then the clipboard
     /// comes back. Call it once the app has keyboard focus again.
     func replaceSelection(with text: String) async {
+        // One at a time, across every reader: two overlapping pastes
+        // would each save the other's text as "the old clipboard".
+        let earlier = Self.lastReplacement
+        let mine = Task { [weak self] in
+            await earlier?.value
+            await self?.pasteOver(text)
+        }
+        Self.lastReplacement = mine
+        await mine.value
+    }
+
+    /// Text Actions and Dictation each have a reader; they share this.
+    private static var lastReplacement: Task<Void, Never>?
+
+    private func pasteOver(_ text: String) async {
         clipboard?.suspendRecording()
         defer { clipboard?.resumeRecording() }
         let saved = PasteboardSnapshot(pasteboard)

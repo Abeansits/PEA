@@ -49,6 +49,22 @@ final class Preferences: ObservableObject {
     /// the bar can show on selection there too.
     @Published var textActionsSwitchOnApps: Bool { didSet { defaults.set(textActionsSwitchOnApps, forKey: Key.textActionsSwitchOnApps) } }
     @Published var searchEngine: SearchEngine { didSet { defaults.set(searchEngine.rawValue, forKey: Key.searchEngine) } }
+    @Published var dictationShortcutsEnabled: Bool { didSet { defaults.set(dictationShortcutsEnabled, forKey: Key.dictationShortcutsEnabled) } }
+    /// Held while speaking.
+    @Published var dictationShortcut: AppShortcut { didSet { store(dictationShortcut, key: Key.dictationShortcut) } }
+    /// A modifier held on its own instead of `dictationShortcut`. Nil
+    /// means the shortcut.
+    @Published var dictationHoldKey: HoldKey? { didSet { defaults.set(dictationHoldKey?.rawValue ?? "", forKey: Key.dictationHoldKey) } }
+    /// Take out "um" and "uh".
+    @Published var dictationRemovesFillers: Bool { didSet { defaults.set(dictationRemovesFillers, forKey: Key.dictationRemovesFillers) } }
+    /// Let the on-device language model fix punctuation and spelling.
+    @Published var dictationModelCleanup: Bool { didSet { defaults.set(dictationModelCleanup, forKey: Key.dictationModelCleanup) } }
+    /// End each dictation with a space, so the next one doesn't run into it.
+    @Published var dictationAddsSpace: Bool { didSet { defaults.set(dictationAddsSpace, forKey: Key.dictationAddsSpace) } }
+    /// Words the recognizer gets wrong, and how to write them.
+    @Published var dictationVocabulary: [VocabularyEntry] {
+        didSet { defaults.set(try? JSONEncoder().encode(dictationVocabulary), forKey: Key.dictationVocabulary) }
+    }
     /// Mouse's switch: catch the extra buttons and run their actions.
     @Published var mouseButtonsEnabled: Bool { didSet { defaults.set(mouseButtonsEnabled, forKey: Key.mouseButtonsEnabled) } }
     @Published var mouseMiddleButtonAction: MouseButtonAction { didSet { defaults.set(mouseMiddleButtonAction.rawValue, forKey: Key.mouseMiddleButtonAction) } }
@@ -87,6 +103,13 @@ final class Preferences: ObservableObject {
         static let textActionsShowOnSelect = "textActionsShowOnSelect"
         static let textActionsSwitchOnApps = "textActionsSwitchOnApps"
         static let searchEngine = "searchEngine"
+        static let dictationShortcutsEnabled = "dictationShortcutsEnabled"
+        static let dictationShortcut = "dictationShortcut"
+        static let dictationHoldKey = "dictationHoldKey"
+        static let dictationRemovesFillers = "dictationRemovesFillers"
+        static let dictationModelCleanup = "dictationModelCleanup"
+        static let dictationAddsSpace = "dictationAddsSpace"
+        static let dictationVocabulary = "dictationVocabulary"
         static let mouseButtonsEnabled = "mouseButtonsEnabled"
         static let mouseMiddleButtonAction = "mouseMiddleButtonAction"
         static let mouseBackButtonAction = "mouseBackButtonAction"
@@ -126,6 +149,10 @@ final class Preferences: ObservableObject {
             Key.textActionsShowOnSelect: true,
             Key.textActionsSwitchOnApps: true,
             Key.searchEngine: SearchEngine.duckDuckGo.rawValue,
+            Key.dictationShortcutsEnabled: true,
+            Key.dictationRemovesFillers: true,
+            Key.dictationModelCleanup: false,
+            Key.dictationAddsSpace: true,
             Key.mouseButtonsEnabled: true,
             Key.mouseMiddleButtonAction: MouseButton.middle.defaultAction.rawValue,
             Key.mouseBackButtonAction: MouseButton.back.defaultAction.rawValue,
@@ -149,6 +176,14 @@ final class Preferences: ObservableObject {
         textActionsShowOnSelect = defaults.bool(forKey: Key.textActionsShowOnSelect)
         textActionsSwitchOnApps = defaults.bool(forKey: Key.textActionsSwitchOnApps)
         searchEngine = SearchEngine(rawValue: defaults.string(forKey: Key.searchEngine) ?? "") ?? .duckDuckGo
+        dictationShortcutsEnabled = defaults.bool(forKey: Key.dictationShortcutsEnabled)
+        dictationShortcut = Self.loadShortcut(Key.dictationShortcut, from: defaults, fallback: .dictation)
+        dictationHoldKey = HoldKey(rawValue: defaults.string(forKey: Key.dictationHoldKey) ?? "")
+        dictationRemovesFillers = defaults.bool(forKey: Key.dictationRemovesFillers)
+        dictationModelCleanup = defaults.bool(forKey: Key.dictationModelCleanup)
+        dictationAddsSpace = defaults.bool(forKey: Key.dictationAddsSpace)
+        dictationVocabulary = defaults.data(forKey: Key.dictationVocabulary)
+            .flatMap { try? JSONDecoder().decode([VocabularyEntry].self, from: $0) } ?? []
         mouseButtonsEnabled = defaults.bool(forKey: Key.mouseButtonsEnabled)
         mouseMiddleButtonAction = Self.loadAction(Key.mouseMiddleButtonAction, from: defaults, button: .middle)
         mouseBackButtonAction = Self.loadAction(Key.mouseBackButtonAction, from: defaults, button: .back)
