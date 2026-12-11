@@ -1,4 +1,5 @@
 import AppKit
+import PEACore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -10,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         host.appDelegate = self
         setUpStatusItem()
         host.clipboard.onStatusChange = { [weak self] in self?.applyStatusAppearance() }
+        host.caffeine.onStatusChange = { [weak self] in self?.applyStatusAppearance() }
         host.start()
         NSApp.registerForRemoteNotifications() // lets iCloud push changes to us
     }
@@ -44,7 +46,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func applyStatusAppearance() {
         let appearance = host.clipboard.statusAppearance()
-        statusItem?.button?.title = appearance.title
+        statusItem?.button?.title = WakeLabel.statusItemTitle(
+            clipboardTitle: appearance.title,
+            suffix: host.caffeine.menuBarSuffix()
+        )
         statusItem?.button?.toolTip = appearance.toolTip
         statusItem?.button?.appearsDisabled = appearance.appearsDisabled
     }
