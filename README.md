@@ -6,6 +6,7 @@ Small, private Mac tools in one menu bar app. No analytics, no accounts, no in-a
 - **[Windows](#windows)**: Magnet's shortcuts for snapping the focused window to halves, quarters and thirds.
 - **[Text Actions](#text-actions)**: select text and a small PopClip-style strip appears above it: search, cut, copy, paste, open a link, push to the paste stack, change case, count words.
 - **[Dictation](#dictation)**: hold a shortcut, talk, let go, and the text is typed where the cursor is. Speech is turned into text on your Mac.
+- **[Caffeine](#caffeine)**: keep the Mac awake for a timer. The time left shows on the paperclip.
 
 What's next per tool is in the [roadmap](docs/ROADMAP.md).
 
@@ -18,7 +19,7 @@ What's next per tool is in the [roadmap](docs/ROADMAP.md).
 | **⇧⌘V** | paste the next item from the stack and pop it: copy, copy, copy → paste, paste, paste |
 | **⌥⇧⌘V** | same, but keep links and styling when the clip has any |
 
-⇧⌘C and ⇧⌘V are the defaults. Change them in Settings. Settings → Clipboard can switch the clipboard shortcuts off. Show History, Paste Next, and Paste Next with Style stay in the menu and hide their key equivalents while that switch is off. Pause recording is a different switch. The menu bar paperclip shows how many items are waiting, and its tooltip names the one ⇧⌘V will paste.
+⇧⌘C and ⇧⌘V are the defaults. Change them in Settings. Settings → Clipboard can switch the clipboard shortcuts off. Show History, Paste Next, and Paste Next with Style stay in the menu and hide their key equivalents while that switch is off. Pause recording is a different switch. The menu bar paperclip shows how many items are waiting, and its tooltip names the one ⇧⌘V will paste. While Caffeine is on, the time left is added after that count.
 
 ### Features
 
@@ -79,6 +80,14 @@ Hold **⌃⌥S**, say something, and let go. If a shortcut is awkward to hold, S
 - **From the menu.** Dictation ▸ Start Dictation records until Stop Dictation, and works with the shortcut switched off. Paste Last Dictation pastes the last text again.
 
 Settings → Dictation changes the shortcut, switches the cleanup steps, holds the vocabulary, and shows the state of the speech model and the permissions. The full behavior is in the [spec](docs/specs/dictation.md).
+
+## Caffeine
+
+**⌃⌥W** starts a 1 hour session, or ends the one that's running. The same choices are in the menu bar under **Keep Awake**: 15 minutes, 30 minutes, 1 hour, 2 hours, a custom length up to 24 hours, or until you turn it off. The menu works with the shortcut switched off.
+
+The paperclip keeps the paste-stack count and adds the time left (`42m`, or `On` when the session has no end). "Keep the screen on" is the default. Turn it off and the display can sleep while the Mac stays awake. Settings can also end a session at 20% battery, or when the power adapter unplugs. Unplug only counts when a session is already running and power goes from the adapter to the battery. Quitting PEA ends the session, and opening it again does not bring the session back.
+
+No extra permission. The full behavior is in the [spec](docs/specs/caffeine.md).
 
 ## Build & install
 
@@ -152,7 +161,7 @@ Layout:
 
 ```
 Core/           PEACore Swift package: history, stack, dedupe/merge, secret detection, search,
-                persistence, window layout geometry, text actions, dictation rules
+                persistence, window layout geometry, text actions, dictation rules, keep-awake sessions
                 (pure Foundation, tested)
 App/            menu bar, hot keys, settings window
 App/Shell/      tool protocol, host, General settings
@@ -160,6 +169,7 @@ App/Clipboard/  pasteboard monitor, paste injection, history panel, CloudKit syn
 App/Windows/    Accessibility window mover, window shortcuts, Windows settings tab
 App/TextActions/ selection watcher and reader, action bar, Text Actions settings tab
 App/Dictation/  microphone capture, speech engine, cleanup model, panel, Dictation settings tab
+App/Caffeine/   keep-awake assertion, power-source monitor, Caffeine settings tab
 Config/         Info.plist, entitlements, signing xcconfig
 docs/           roadmap, architecture, and per-tool specs
 ```
@@ -195,6 +205,12 @@ Dictation:
 - It checks which app is in front before pasting, not which text field.
 - The recognizer has no custom vocabulary. The vocabulary list replaces words after they've been heard wrong.
 - `log stream --predicate 'subsystem == "PEA" AND category == "dictation"' --level info` shows timings and failures, never what was said.
+
+Caffeine:
+
+- A session ends when PEA quits, including an update installed over a running copy. It does not resume.
+- Closing the lid can still sleep the Mac. There is no closed-display mode.
+- The 20% and unplug stops are off until you turn them on in Settings → Caffeine.
 
 ## Roadmap
 

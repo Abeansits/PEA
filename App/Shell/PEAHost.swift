@@ -7,6 +7,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
     let windows: WindowTool
     let textActions: TextActionTool
     let dictation: DictationTool
+    let caffeine: CaffeineTool
     let tools: [any PEATool]
     let hotKeys = HotKeyCenter()
 
@@ -23,9 +24,11 @@ final class PEAHost: NSObject, NSMenuDelegate {
         self.clipboard = clipboard
         self.windows = windows
         let dictation = DictationTool(prefs: prefs, clipboard: clipboard)
+        let caffeine = CaffeineTool(prefs: prefs)
         self.textActions = textActions
         self.dictation = dictation
-        self.tools = [clipboard, windows, textActions, dictation]
+        self.caffeine = caffeine
+        self.tools = [clipboard, windows, textActions, dictation, caffeine]
         super.init()
     }
 
@@ -33,11 +36,13 @@ final class PEAHost: NSObject, NSMenuDelegate {
         clipboard.start()
         textActions.start()
         dictation.start()
+        caffeine.start()
         bindHotKeys()
         observePreferences()
     }
 
     func prepareForTermination() {
+        caffeine.prepareForTermination()
         dictation.prepareForTermination()
         clipboard.prepareForTermination()
     }
@@ -47,7 +52,8 @@ final class PEAHost: NSObject, NSMenuDelegate {
     }
 
     /// Installed in tool-list order, so on shared keys Clipboard beats
-    /// Windows, both beat Text Actions, and all three beat Dictation.
+    /// Windows, both beat Text Actions, all three beat Dictation, and all
+    /// four beat Caffeine.
     private func bindHotKeys() {
         hotKeys.unregisterAll()
         guard !prefs.isCapturingShortcut else { return }
@@ -55,6 +61,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
         windows.installHotKeys(into: hotKeys)
         textActions.installHotKeys(into: hotKeys)
         dictation.installHotKeys(into: hotKeys)
+        caffeine.installHotKeys(into: hotKeys)
     }
 
     private func observePreferences() {

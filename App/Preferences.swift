@@ -65,6 +65,15 @@ final class Preferences: ObservableObject {
     @Published var dictationVocabulary: [VocabularyEntry] {
         didSet { defaults.set(try? JSONEncoder().encode(dictationVocabulary), forKey: Key.dictationVocabulary) }
     }
+    @Published var caffeineShortcutsEnabled: Bool { didSet { defaults.set(caffeineShortcutsEnabled, forKey: Key.caffeineShortcutsEnabled) } }
+    /// Toggles a 1 hour session.
+    @Published var caffeineShortcut: AppShortcut { didSet { store(caffeineShortcut, key: Key.caffeineShortcut) } }
+    /// When false, the display may sleep while the Mac stays awake.
+    @Published var caffeineKeepsScreenOn: Bool { didSet { defaults.set(caffeineKeepsScreenOn, forKey: Key.caffeineKeepsScreenOn) } }
+    /// End a session at `PowerGuard.lowBatteryPercent` on battery. Default off.
+    @Published var caffeineStopsOnLowBattery: Bool { didSet { defaults.set(caffeineStopsOnLowBattery, forKey: Key.caffeineStopsOnLowBattery) } }
+    /// End a session only when power goes from the adapter to the battery. Default off.
+    @Published var caffeineStopsOnUnplug: Bool { didSet { defaults.set(caffeineStopsOnUnplug, forKey: Key.caffeineStopsOnUnplug) } }
     /// True while Settings is waiting for a new shortcut. Not saved.
     @Published var isCapturingShortcut = false
     /// True once "Keep at most" was saved in this settings domain (changed
@@ -105,6 +114,11 @@ final class Preferences: ObservableObject {
         static let dictationModelCleanup = "dictationModelCleanup"
         static let dictationAddsSpace = "dictationAddsSpace"
         static let dictationVocabulary = "dictationVocabulary"
+        static let caffeineShortcutsEnabled = "caffeineShortcutsEnabled"
+        static let caffeineShortcut = "caffeineShortcut"
+        static let caffeineKeepsScreenOn = "caffeineKeepsScreenOn"
+        static let caffeineStopsOnLowBattery = "caffeineStopsOnLowBattery"
+        static let caffeineStopsOnUnplug = "caffeineStopsOnUnplug"
     }
 
     private func store(_ shortcut: AppShortcut, key: String) {
@@ -140,6 +154,10 @@ final class Preferences: ObservableObject {
             Key.dictationRemovesFillers: true,
             Key.dictationModelCleanup: false,
             Key.dictationAddsSpace: true,
+            Key.caffeineShortcutsEnabled: true,
+            Key.caffeineKeepsScreenOn: true,
+            Key.caffeineStopsOnLowBattery: false,
+            Key.caffeineStopsOnUnplug: false,
         ])
         historyLimit = defaults.integer(forKey: Key.historyLimit)
         pasteOrder = PasteOrder(rawValue: defaults.string(forKey: Key.pasteOrder) ?? "") ?? .firstInFirstOut
@@ -167,5 +185,10 @@ final class Preferences: ObservableObject {
         dictationAddsSpace = defaults.bool(forKey: Key.dictationAddsSpace)
         dictationVocabulary = defaults.data(forKey: Key.dictationVocabulary)
             .flatMap { try? JSONDecoder().decode([VocabularyEntry].self, from: $0) } ?? []
+        caffeineShortcutsEnabled = defaults.bool(forKey: Key.caffeineShortcutsEnabled)
+        caffeineShortcut = Self.loadShortcut(Key.caffeineShortcut, from: defaults, fallback: .caffeine)
+        caffeineKeepsScreenOn = defaults.bool(forKey: Key.caffeineKeepsScreenOn)
+        caffeineStopsOnLowBattery = defaults.bool(forKey: Key.caffeineStopsOnLowBattery)
+        caffeineStopsOnUnplug = defaults.bool(forKey: Key.caffeineStopsOnUnplug)
     }
 }
