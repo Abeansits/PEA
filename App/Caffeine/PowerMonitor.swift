@@ -59,8 +59,8 @@ final class PowerMonitor {
         return levels.min()
     }
 
-    private static func integer(_ info: [String: Any], _ key: CFString) -> Int? {
-        let value = info[key as String]
+    private static func integer(_ info: [String: Any], _ key: String) -> Int? {
+        let value = info[key]
         if let number = value as? Int { return number }
         return (value as? NSNumber)?.intValue
     }
