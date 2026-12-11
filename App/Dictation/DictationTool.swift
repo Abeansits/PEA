@@ -56,8 +56,17 @@ final class DictationTool: NSObject, PEATool {
     private var keyWatch: Timer?
     private let holdKeys = HoldKeyMonitor()
     private var holdTracker: HoldKeyTracker?
-    /// `HoldKeyMonitor.keyPresses` when the hold key went down.
+    /// `HoldKeyMonitor.keyPresses` on the first poll after the press.
+    /// Sampling inside the flags-changed callback is too early: that
+    /// press can still post its own keyDown.
     private var keyPressesAtPress: UInt32 = 0
+    /// Bumped on each press so the next poll stores a fresh keyDown count.
+    private var pressSerial = 0
+    private var keyPressesBaselineSerial = 0
+    /// The hold-key poll has seen the key down. Release waits for three up samples.
+    private var holdSeenDown = false
+    private var holdUpStreak = 0
+    private var holdPoll: Timer?
     private var limitTimer: Timer?
     private var observers: [NSObjectProtocol] = []
 
@@ -92,11 +101,19 @@ final class DictationTool: NSObject, PEATool {
                 MainActor.assumeIsolated { self?.send(.cancelled) }
             })
         }
+        // Leaving System Settings for any app. A nil global monitor is
+        // installed again here, without prompting.
+        observers.append(workspace.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.retryHoldMonitorIfNeeded() }
+        })
         Task { await refreshStatus() }
     }
 
     /// Called by the host on quit.
     func prepareForTermination() {
+        stopHoldPoll()
         send(.cancelled)
     }
 
@@ -117,13 +134,16 @@ final class DictationTool: NSObject, PEATool {
         // Kept across re-installs: the key may be held right now.
         if holdTracker?.key != holdKey {
             holdTracker = holdKey.map(HoldKeyTracker.init)
+            holdSeenDown = false
+            holdUpStreak = 0
+            keyPressesBaselineSerial = 0
         }
         if holdKey == nil {
             holdKeys.stop()
+            stopHoldPoll()
         } else {
-            holdKeys.start { [weak self] keyCode, flags in
-                self?.handle(self?.holdTracker?.modifiersChanged(keyCode: keyCode, flags: flags))
-            }
+            armHoldMonitor()
+            startHoldPoll()
         }
         guard prefs.dictationShortcutsEnabled, holdKey == nil else { return }
         let shortcut = prefs.dictationShortcut
@@ -162,18 +182,40 @@ final class DictationTool: NSObject, PEATool {
         }
     }
 
+    private func armHoldMonitor() {
+        holdKeys.start { [weak self] keyCode, flags in
+            self?.handle(self?.holdTracker?.modifiersChanged(keyCode: keyCode, flags: flags))
+        }
+    }
+
+    /// The global monitor stays nil until it can be installed. Try again
+    /// when some app becomes active (the user may have just left System
+    /// Settings). No accessibility prompt: that check stays false for an
+    /// ad-hoc build and asks again on every paste.
+    private func retryHoldMonitorIfNeeded() {
+        guard prefs.dictationShortcutsEnabled, prefs.dictationHoldKey != nil else { return }
+        guard !holdKeys.isGlobalInstalled else { return }
+        armHoldMonitor()
+    }
+
     private func handle(_ signal: HoldKeyTracker.Signal?) {
         switch signal {
         case .pressed:
+            holdSeenDown = true
+            holdUpStreak = 0
+            pressSerial += 1
+            keyPressesBaselineSerial = 0
             // Settings is waiting for a shortcut; ⌥ may be part of it.
             guard !prefs.isCapturingShortcut else { return }
-            keyPressesAtPress = HoldKeyMonitor.keyPresses
             send(.shortcutPressed(at: Self.now))
         case .released:
+            holdSeenDown = false
+            holdUpStreak = 0
             send(.shortcutReleased(at: Self.now))
         case .interrupted:
             // ⌥E, not dictation. A recording the menu started, or text
-            // that is being finished, is left alone.
+            // that is being finished, is left alone. The key may still
+            // be down, so the poll must not treat the next tick as a new press.
             if case .recording(.hold, _) = flow.state { send(.cancelled) }
         case nil:
             break
@@ -312,29 +354,75 @@ final class DictationTool: NSObject, PEATool {
 
     /// Carbon reports the shortcut's key coming up, but not reliably when
     /// ⌃ or ⌥ is let go first, and not at all if Settings rebinds the
-    /// shortcuts meanwhile. So while a held recording runs, the key itself
-    /// is watched too. Reading its state needs no permission.
-    ///
-    /// A hold key is watched the same way, and so is every other key: a
-    /// letter typed while it is held makes it a shortcut (⌥E), and the
-    /// recording is thrown away.
+    /// shortcuts meanwhile. So while a held shortcut recording runs, the
+    /// letter itself is watched too. A hold key uses `startHoldPoll` instead.
     private func watchKey() {
+        guard holdTracker?.key == nil else { return }
         guard case .recording(.hold, _) = flow.state else { return }
-        let holdKey = holdTracker?.key
         let character = prefs.dictationShortcut.character
-        guard let key = holdKey?.keyCode ?? KeyboardLayout.keyCode(for: character) ?? KeyboardLayout.ansiKeyCode(for: character) else { return }
+        guard let key = KeyboardLayout.keyCode(for: character) ?? KeyboardLayout.ansiKeyCode(for: character) else { return }
         var sawDown = false
         keyWatch = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
-            if holdKey != nil {
-                MainActor.assumeIsolated {
-                    guard let self, HoldKeyMonitor.keyPresses != self.keyPressesAtPress else { return }
-                    self.handle(self.holdTracker?.otherKeyPressed())
-                }
-            }
             if CGEventSource.keyState(.hidSystemState, key: key) {
                 sawDown = true
             } else if sawDown {
                 MainActor.assumeIsolated { self?.send(.shortcutReleased(at: Self.now)) }
+            }
+        }
+    }
+
+    /// One poll for as long as a hold key is configured. A down edge
+    /// starts; three up samples (150 ms) release, through the tracker.
+    /// `.flagsChanged` is still the immediate path. Runs in `.common` so
+    /// an open menu does not pause it.
+    private func startHoldPoll() {
+        guard holdPoll == nil else { return }
+        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.pollHoldKey() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        holdPoll = timer
+    }
+
+    private func stopHoldPoll() {
+        holdPoll?.invalidate()
+        holdPoll = nil
+        holdSeenDown = false
+        holdUpStreak = 0
+    }
+
+    private func pollHoldKey() {
+        guard let key = holdTracker?.key else { return }
+        if case .recording(.hold, _) = flow.state {
+            // First tick after this press. The companion keyDown has been
+            // counted; a later change is a letter (⌥E).
+            if keyPressesBaselineSerial != pressSerial {
+                keyPressesAtPress = HoldKeyMonitor.keyPresses
+                keyPressesBaselineSerial = pressSerial
+            } else if HoldKeyMonitor.keyPresses != keyPressesAtPress {
+                handle(holdTracker?.otherKeyPressed())
+            }
+        }
+
+        let raw = NSEvent.modifierFlags.rawValue
+        let keyDown = HoldKey.needsKeyState(raw)
+            && CGEventSource.keyState(.combinedSessionState, key: key.keyCode)
+        let sample = key.pollSample(raw: raw, keyDown: keyDown)
+        if sample.isDown {
+            holdUpStreak = 0
+            if !holdSeenDown {
+                // Physical rising edge, even when other modifiers mean it
+                // is not dictation. Otherwise releasing those modifiers
+                // would look like a new press.
+                holdSeenDown = true
+                handle(holdTracker?.modifiersChanged(keyCode: sample.keyCode, flags: sample.flags))
+            }
+        } else if holdSeenDown {
+            holdUpStreak += 1
+            if holdUpStreak >= 3 {
+                holdSeenDown = false
+                holdUpStreak = 0
+                handle(holdTracker?.modifiersChanged(keyCode: key.keyCode, flags: 0))
             }
         }
     }

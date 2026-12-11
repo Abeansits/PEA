@@ -130,8 +130,8 @@ public enum HoldKey: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// ⇧ ⌃ ⌥ ⌘ as a pair, whichever side: set by keyboards and remappers
-    /// that leave the per-side bits out.
+    /// ⇧ ⌃ ⌥ ⌘ as a pair, whichever side. A key-coded event can use this
+    /// when the keyboard leaves the per-side bit out.
     private var pairFlag: UInt {
         switch self {
         case .rightOption: return 0x8_0000
@@ -141,12 +141,51 @@ public enum HoldKey: String, Codable, CaseIterable, Sendable {
         }
     }
 
+    /// The other physical key of the pair. Fn has none.
+    private var oppositeFlag: UInt {
+        switch self {
+        case .rightOption: return 0x20
+        case .rightCommand: return 0x8
+        case .rightControl: return 0x1
+        case .function: return 0
+        }
+    }
+
+    /// Device-dependent bits. Set when an event says which side is down.
+    private static let sideBits: UInt = 0x1 | 0x2 | 0x4 | 0x8 | 0x10 | 0x20 | 0x40 | 0x2000
+
     /// Every other modifier key: the per-side bits, the pairs this key
     /// isn't part of, and Fn. Caps Lock is left out; it is a state.
     var otherFlags: UInt {
-        let sides: UInt = 0x1 | 0x2 | 0x4 | 0x8 | 0x10 | 0x20 | 0x40 | 0x2000
         let pairs: UInt = 0x2_0000 | 0x4_0000 | 0x8_0000 | 0x10_0000
-        return ((sides | 0x80_0000) & ~flag) | (pairs & ~pairFlag)
+        return ((Self.sideBits | 0x80_0000) & ~flag) | (pairs & ~pairFlag)
+    }
+
+    /// True when `flags` name this key by its shared pair bit and not the
+    /// other side. Used only together with this key's key code, so a bare
+    /// Option bit is not read as Right Option.
+    func isGenericDown(_ flags: UInt) -> Bool {
+        guard pairFlag != 0, flags & pairFlag != 0, flags & oppositeFlag == 0 else { return false }
+        return true
+    }
+
+    /// A poll has no key-code event. Per-side bits already in `raw` decide
+    /// the side (key code 0). When those bits are absent, `keyDown` — from
+    /// key state — fills this key's bit in.
+    public func pollSample(raw: UInt, keyDown: Bool) -> (keyCode: UInt16, flags: UInt, isDown: Bool) {
+        if raw & Self.sideBits != 0 {
+            return (0, raw, raw & flag != 0)
+        }
+        if keyDown {
+            return (keyCode, raw | flag, true)
+        }
+        return (keyCode, 0, false)
+    }
+
+    /// Key state is only a fallback. Per-side bits, when present, are the
+    /// reading that tells Left Option from Right Option.
+    public static func needsKeyState(_ raw: UInt) -> Bool {
+        raw & sideBits == 0
     }
 }
 
@@ -168,14 +207,17 @@ public struct HoldKeyTracker: Equatable, Sendable {
         self.key = key
     }
 
-    /// A modifier key went down or came up. `keyCode` is that key, and
-    /// `flags` are the event's modifier flags, per-side bits included.
+    /// A modifier key went down or came up. `keyCode` is that key (`0`
+    /// when a poll or a flags-changed event has none), and `flags` are
+    /// the modifier flags, per-side bits included when the source has them.
     public mutating func modifiersChanged(keyCode: UInt16, flags: UInt) -> Signal? {
-        let isDown = flags & key.flag != 0
+        let deviceDown = flags & key.flag != 0
+        // Key code 61 with only the generic Option bit, or key code 0
+        // with the right-hand bit. Requiring both drops real presses.
+        let isDown = deviceDown || (keyCode == key.keyCode && key.isGenericDown(flags))
         let othersDown = flags & key.otherFlags != 0
-        if keyCode == key.keyCode, isDown {
-            // ⇧ was already down: that is ⇧⌥, not dictation.
-            guard !othersDown else { return nil }
+        let identifies = keyCode == key.keyCode || (keyCode == 0 && deviceDown)
+        if identifies, isDown, !othersDown {
             // Also when it was held already: its release was missed.
             isHeld = true
             return .pressed
