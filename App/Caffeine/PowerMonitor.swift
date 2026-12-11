@@ -1,5 +1,6 @@
 import Foundation
 import IOKit.ps
+import PEACore
 
 /// Reads AC versus battery and calls back when it changes.
 /// The callback always runs on the main actor.

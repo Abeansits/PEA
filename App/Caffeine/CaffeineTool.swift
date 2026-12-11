@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import PEACore
+import SwiftUI
 
 @MainActor
 final class CaffeineTool: NSObject, PEATool {
