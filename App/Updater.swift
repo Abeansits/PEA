@@ -176,7 +176,7 @@ final class Updater: ObservableObject {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("PEA-update-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        guard try Self.run("/usr/bin/ditto", ["-x", "-k", zip.path, dir.path]) == 0 else {
+        guard try runCommand("/usr/bin/ditto", ["-x", "-k", zip.path, dir.path]) == 0 else {
             throw UpdateError.extract
         }
         let app = dir.appendingPathComponent("PEA.app", isDirectory: true)
@@ -194,18 +194,20 @@ final class Updater: ObservableObject {
         let text = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         return text.flatMap(AppVersion.init(string:))
     }
+}
 
-    @discardableResult
-    fileprivate static func run(_ launch: String, _ args: [String]) throws -> Int32 {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: launch)
-        process.arguments = args
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        try process.run()
-        process.waitUntilExit()
-        return process.terminationStatus
-    }
+/// Not on the main actor: `codesign` runs from the signature check, which is
+/// a plain function. `Updater` is `@MainActor`, so this cannot live there.
+@discardableResult
+fileprivate func runCommand(_ launch: String, _ args: [String]) throws -> Int32 {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: launch)
+    process.arguments = args
+    process.standardOutput = FileHandle.nullDevice
+    process.standardError = FileHandle.nullDevice
+    try process.run()
+    process.waitUntilExit()
+    return process.terminationStatus
 }
 
 private enum UpdateError: Error {
@@ -249,7 +251,7 @@ private enum CodeSignature {
     }
 
     private static func certificates(of app: URL, isUpdate: Bool) throws -> [Data] {
-        guard try Updater.run("/usr/bin/codesign", ["-v", app.path]) == 0 else {
+        guard try runCommand("/usr/bin/codesign", ["-v", app.path]) == 0 else {
             throw isUpdate ? UpdateError.invalidSignature : UpdateError.noCertificate
         }
         let dir = FileManager.default.temporaryDirectory
@@ -257,7 +259,7 @@ private enum CodeSignature {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let prefix = dir.appendingPathComponent("c").path
-        guard try Updater.run("/usr/bin/codesign", ["-d", "--extract-certificates=\(prefix)", app.path]) == 0 else {
+        guard try runCommand("/usr/bin/codesign", ["-d", "--extract-certificates=\(prefix)", app.path]) == 0 else {
             throw isUpdate ? UpdateError.invalidSignature : UpdateError.noCertificate
         }
         // codesign writes prefix0 or prefix.0 depending on the OS version.
