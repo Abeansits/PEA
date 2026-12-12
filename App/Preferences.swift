@@ -74,6 +74,8 @@ final class Preferences: ObservableObject {
     @Published var caffeineStopsOnLowBattery: Bool { didSet { defaults.set(caffeineStopsOnLowBattery, forKey: Key.caffeineStopsOnLowBattery) } }
     /// End a session only when power goes from the adapter to the battery. Default off.
     @Published var caffeineStopsOnUnplug: Bool { didSet { defaults.set(caffeineStopsOnUnplug, forKey: Key.caffeineStopsOnUnplug) } }
+    /// Ask GitHub for a newer release when PEA opens. Default on.
+    @Published var checkForUpdates: Bool { didSet { defaults.set(checkForUpdates, forKey: Key.checkForUpdates) } }
     /// True while Settings is waiting for a new shortcut. Not saved.
     @Published var isCapturingShortcut = false
     /// True once "Keep at most" was saved in this settings domain (changed
@@ -119,6 +121,7 @@ final class Preferences: ObservableObject {
         static let caffeineKeepsScreenOn = "caffeineKeepsScreenOn"
         static let caffeineStopsOnLowBattery = "caffeineStopsOnLowBattery"
         static let caffeineStopsOnUnplug = "caffeineStopsOnUnplug"
+        static let checkForUpdates = "checkForUpdates"
     }
 
     private func store(_ shortcut: AppShortcut, key: String) {
@@ -158,6 +161,7 @@ final class Preferences: ObservableObject {
             Key.caffeineKeepsScreenOn: true,
             Key.caffeineStopsOnLowBattery: false,
             Key.caffeineStopsOnUnplug: false,
+            Key.checkForUpdates: true,
         ])
         historyLimit = defaults.integer(forKey: Key.historyLimit)
         pasteOrder = PasteOrder(rawValue: defaults.string(forKey: Key.pasteOrder) ?? "") ?? .firstInFirstOut
@@ -190,5 +194,6 @@ final class Preferences: ObservableObject {
         caffeineKeepsScreenOn = defaults.bool(forKey: Key.caffeineKeepsScreenOn)
         caffeineStopsOnLowBattery = defaults.bool(forKey: Key.caffeineStopsOnLowBattery)
         caffeineStopsOnUnplug = defaults.bool(forKey: Key.caffeineStopsOnUnplug)
+        checkForUpdates = defaults.bool(forKey: Key.checkForUpdates)
     }
 }
