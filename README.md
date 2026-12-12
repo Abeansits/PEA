@@ -123,6 +123,8 @@ make release NOTES="What changed."
 
 That builds the same signed app, zips it, and publishes `PEA-<version>.zip` as a GitHub release. The version comes from `MARKETING_VERSION` in `project.yml`. The zip is signed with your PEA Local certificate, so it is not notarized. The release notes should say how to open it the first time: on macOS 15 or later, open PEA, click Done when macOS refuses, then click **Open Anyway** in System Settings → Privacy & Security. On macOS 14, Control-click PEA in Finder and choose Open. People who install a later release signed with that same certificate keep the paste permission.
 
+The installed app checks that release when it opens. Settings → General can turn the check off. **Check for Updates…** in the menu becomes **Update to x.y.z** when a newer zip is up. Choosing it replaces this copy and opens the new one. The new app has to be signed with the same certificate as the one that is running. If it is not, PEA leaves the old copy in place, so the paste and Accessibility permissions stay. A copy inside `DerivedData` or `build`, or a folder PEA cannot write, opens the release page instead of replacing itself.
+
 ### iCloud sync
 
 ```sh
@@ -161,9 +163,9 @@ Layout:
 
 ```
 Core/           PEACore Swift package: history, stack, dedupe/merge, secret detection, search,
-                persistence, window layout geometry, text actions, dictation rules, keep-awake sessions
-                (pure Foundation, tested)
-App/            menu bar, hot keys, settings window
+                persistence, window layout geometry, text actions, dictation rules, keep-awake sessions,
+                release check (pure Foundation, tested)
+App/            menu bar, hot keys, settings window, update check
 App/Shell/      tool protocol, host, General settings
 App/Clipboard/  pasteboard monitor, paste injection, history panel, CloudKit sync
 App/Windows/    Accessibility window mover, window shortcuts, Windows settings tab
