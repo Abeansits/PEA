@@ -7,13 +7,11 @@ import PEACore
 final class HistoryModel: ObservableObject {
     @Published private(set) var history: ClipHistory
 
-    /// Called with every change that must be pushed to iCloud.
     var onDelta: ((SyncDelta) -> Void)?
 
     private let file: HistoryFile
     private let prefs: Preferences
     private var pendingSave: DispatchWorkItem?
-    private var purgeTimer: Timer?
 
     static let supportDirectory: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -38,7 +36,6 @@ final class HistoryModel: ObservableObject {
         }
         timer.tolerance = 5
         RunLoop.main.add(timer, forMode: .common)
-        purgeTimer = timer
     }
 
     // MARK: Mutations

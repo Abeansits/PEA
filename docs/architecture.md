@@ -27,7 +27,6 @@ Clipboard is history, the paste stack, secret filtering, and iCloud sync. Window
 ```swift
 @MainActor
 protocol PEATool: AnyObject {
-    var id: String { get }
     var title: String { get }
     /// SF Symbol name on the Settings toolbar tab.
     var settingsSymbol: String { get }
@@ -46,13 +45,13 @@ protocol PEATool: AnyObject {
 
 Nothing else goes on the protocol. Startup, quit, remote notifications, and the status-item text are clipboard work. The host calls them on the concrete `ClipboardTool`, not through `PEATool`. The other lifecycle calls are `TextActionTool.start()`, `DictationTool.start()`, `DictationTool.prepareForTermination()` and `MouseTool.start()`, also on the concrete types.
 
-| Tool | Type | `id` | `title` | `settingsSymbol` | `statusMenuTitle` |
-|---|---|---|---|---|---|
-| Clipboard | `ClipboardTool` | `clipboard` | `Clipboard` | `doc.on.clipboard` | `nil` |
-| Windows | `WindowTool` | `windows` | `Windows` | `rectangle.split.2x1` | `Move Window` |
-| Text Actions | `TextActionTool` | `textActions` | `Text Actions` | `character.cursor.ibeam` | `Text Actions` |
-| Dictation | `DictationTool` | `dictation` | `Dictation` | `mic` | `Dictation` |
-| Mouse | `MouseTool` | `mouse` | `Mouse` | `computermouse` | `Mouse` |
+| Tool | Type | `title` | `settingsSymbol` | `statusMenuTitle` |
+|---|---|---|---|---|
+| Clipboard | `ClipboardTool` | `Clipboard` | `doc.on.clipboard` | `nil` |
+| Windows | `WindowTool` | `Windows` | `rectangle.split.2x1` | `Move Window` |
+| Text Actions | `TextActionTool` | `Text Actions` | `character.cursor.ibeam` | `Text Actions` |
+| Dictation | `DictationTool` | `Dictation` | `mic` | `Dictation` |
+| Mouse | `MouseTool` | `Mouse` | `computermouse` | `Mouse` |
 
 All five are `@MainActor final class …: NSObject, PEATool`, so they can be `NSMenuItem` targets. They live in the app target, not in `PEACore`.
 
@@ -220,7 +219,7 @@ Text Actions reads a selection with ⌘C when Accessibility doesn't answer, and 
 protocol ClipboardAccess: AnyObject {
     func suspendRecording()
     func resumeRecording()
-    @discardableResult func addToStack(_ text: String) -> Bool
+    func addToStack(_ text: String) -> Bool
 }
 ```
 

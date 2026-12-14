@@ -1,7 +1,5 @@
 import Foundation
-#if canImport(FoundationModels)
 import FoundationModels
-#endif
 
 /// The optional second cleanup pass: Apple's on-device language model
 /// fixes punctuation, capitals and obvious misspellings. Nothing leaves
@@ -25,11 +23,9 @@ final class LanguageCleanup {
         """
 
     static var isAvailable: Bool {
-        #if canImport(FoundationModels)
         if #available(macOS 26, *) {
             return SystemLanguageModel.default.availability == .available
         }
-        #endif
         return false
     }
 
@@ -37,19 +33,16 @@ final class LanguageCleanup {
 
     /// Call when recording starts: the model loads while the user talks.
     func prewarm() {
-        #if canImport(FoundationModels)
         guard #available(macOS 26, *), Self.isAvailable else { return }
         let session = LanguageModelSession(instructions: Self.instructions)
         session.prewarm()
         warmSession = session
-        #endif
     }
 
     /// The model's version of `text`, or nil when there is no model, it
     /// took too long, or it failed. It isn't told the vocabulary list:
     /// given words to prefer, it writes them where they weren't said.
     func clean(_ text: String) async -> String? {
-        #if canImport(FoundationModels)
         guard #available(macOS 26, *), Self.isAvailable else { return nil }
         guard text.split(whereSeparator: \.isWhitespace).count <= Self.maximumWords else { return nil }
         // A session remembers what it was asked, so each text gets its own.
@@ -65,9 +58,6 @@ final class LanguageCleanup {
             try? await session.respond(to: prompt, options: options).content
         }
         return answer.map(Self.unwrapped)
-        #else
-        return nil
-        #endif
     }
 
     /// The model sometimes echoes the tags or adds quotes.

@@ -4,9 +4,7 @@ import PEACore
 enum SecretHandling: String, CaseIterable, Identifiable {
     /// Keep in memory for `secretTTL` seconds; never written to disk or synced.
     case keepBriefly
-    /// Drop it entirely.
     case neverStore
-    /// Treat like any other text.
     case off
 
     var id: String { rawValue }
@@ -20,7 +18,6 @@ enum SecretHandling: String, CaseIterable, Identifiable {
     }
 }
 
-/// User settings, backed by UserDefaults.
 @MainActor
 final class Preferences: ObservableObject {
     static let shared = Preferences()
@@ -50,12 +47,10 @@ final class Preferences: ObservableObject {
     @Published var textActionsSwitchOnApps: Bool { didSet { defaults.set(textActionsSwitchOnApps, forKey: Key.textActionsSwitchOnApps) } }
     @Published var searchEngine: SearchEngine { didSet { defaults.set(searchEngine.rawValue, forKey: Key.searchEngine) } }
     @Published var dictationShortcutsEnabled: Bool { didSet { defaults.set(dictationShortcutsEnabled, forKey: Key.dictationShortcutsEnabled) } }
-    /// Held while speaking.
     @Published var dictationShortcut: AppShortcut { didSet { store(dictationShortcut, key: Key.dictationShortcut) } }
     /// A modifier held on its own instead of `dictationShortcut`. Nil
     /// means the shortcut.
     @Published var dictationHoldKey: HoldKey? { didSet { defaults.set(dictationHoldKey?.rawValue ?? "", forKey: Key.dictationHoldKey) } }
-    /// Take out "um" and "uh".
     @Published var dictationRemovesFillers: Bool { didSet { defaults.set(dictationRemovesFillers, forKey: Key.dictationRemovesFillers) } }
     /// Let the on-device language model fix punctuation and spelling.
     @Published var dictationModelCleanup: Bool { didSet { defaults.set(dictationModelCleanup, forKey: Key.dictationModelCleanup) } }
@@ -65,7 +60,6 @@ final class Preferences: ObservableObject {
     @Published var dictationVocabulary: [VocabularyEntry] {
         didSet { defaults.set(try? JSONEncoder().encode(dictationVocabulary), forKey: Key.dictationVocabulary) }
     }
-    /// Mouse's switch: catch the extra buttons and run their actions.
     @Published var mouseButtonsEnabled: Bool { didSet { defaults.set(mouseButtonsEnabled, forKey: Key.mouseButtonsEnabled) } }
     @Published var mouseMiddleButtonAction: MouseButtonAction { didSet { defaults.set(mouseMiddleButtonAction.rawValue, forKey: Key.mouseMiddleButtonAction) } }
     @Published var mouseBackButtonAction: MouseButtonAction { didSet { defaults.set(mouseBackButtonAction.rawValue, forKey: Key.mouseBackButtonAction) } }

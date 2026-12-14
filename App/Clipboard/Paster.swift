@@ -1,5 +1,4 @@
 import AppKit
-import CoreGraphics
 
 /// Sends ⌘V (and ⌘C, ⌘X and ⌘A, for text actions, and Mouse's remapped
 /// buttons) to the frontmost app.
@@ -29,41 +28,29 @@ enum Paster {
     /// The text is on the clipboard either way, so a manual ⌘V still works.
     /// A missing grant prompts at most once per launch; the keystroke is
     /// posted anyway, because macOS delivers it once that dialog is dismissed.
-    @discardableResult
-    static func paste() -> Bool {
+    static func paste() {
         postCommandKey("v")
     }
 
-    /// Sends ⌘C, for reading a selection the app won't hand over through
-    /// Accessibility. Same permission and prompt as `paste()`.
-    @discardableResult
-    static func copy() -> Bool {
+    static func copy() {
         postCommandKey("c")
     }
 
-    /// Sends ⌘X, for the text actions bar's Cut.
-    @discardableResult
-    static func cut() -> Bool {
+    static func cut() {
         postCommandKey("x")
     }
 
-    /// Sends ⌘A, for the text actions bar's Select All.
-    @discardableResult
-    static func selectAll() -> Bool {
+    static func selectAll() {
         postCommandKey("a")
     }
 
-    private static func postCommandKey(_ character: Character) -> Bool {
-        guard let key = KeyboardLayout.keyCode(for: character) ?? KeyboardLayout.ansiKeyCode(for: character) else {
-            return false
-        }
-        return postKey(key, flags: .maskCommand)
+    private static func postCommandKey(_ character: Character) {
+        guard let key = KeyboardLayout.keyCode(for: character) ?? KeyboardLayout.ansiKeyCode(for: character) else { return }
+        postKey(key, flags: .maskCommand)
     }
 
-    /// Posts one key press with exactly `flags` held. Same permission and
-    /// prompt as `paste()`.
-    @discardableResult
-    static func postKey(_ key: CGKeyCode, flags: CGEventFlags) -> Bool {
+    /// Posts one key press with exactly `flags` held.
+    static func postKey(_ key: CGKeyCode, flags: CGEventFlags) {
         if !canPostEvents, !didRequestPostAccess {
             requestAccess()
         }
@@ -79,6 +66,5 @@ enum Paster {
         up?.flags = flags
         down?.post(tap: .cgSessionEventTap)
         up?.post(tap: .cgSessionEventTap)
-        return canPostEvents
     }
 }

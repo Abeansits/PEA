@@ -6,7 +6,6 @@ import SwiftUI
 
 @MainActor
 final class MouseTool: NSObject, PEATool {
-    let id = "mouse"
     let title = "Mouse"
     let settingsSymbol = "computermouse"
     let statusMenuTitle: String? = "Mouse"
@@ -20,8 +19,6 @@ final class MouseTool: NSObject, PEATool {
         super.init()
     }
 
-    /// Called by the host after launch. Keeps the tap in step with
-    /// "Remap mouse buttons" and the per-button choices.
     func start() {
         tap.onAction = { Self.perform($0) }
         Publishers.CombineLatest3(prefs.$mouseMiddleButtonAction, prefs.$mouseBackButtonAction, prefs.$mouseForwardButtonAction)

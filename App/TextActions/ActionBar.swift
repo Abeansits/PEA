@@ -2,7 +2,6 @@ import AppKit
 import Carbon.HIToolbox
 import PEACore
 
-/// One segment of the bar.
 enum BarItem: Equatable {
     case action(TextAction)
     /// "Aa": swaps in UPPERCASE, lowercase and Title Case.

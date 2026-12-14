@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// What the small panel at the bottom of the screen shows.
 @MainActor
 final class DictationHUDModel: ObservableObject {
     enum Phase: Equatable {
@@ -37,7 +36,6 @@ final class DictationHUD {
         present(.working)
     }
 
-    /// Shows `message` for a few seconds.
     func flash(_ message: String, for duration: Duration = .seconds(3)) {
         present(.notice(message))
         hideTask = Task { [weak self] in

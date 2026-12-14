@@ -5,7 +5,6 @@ import SwiftUI
 
 @MainActor
 final class ClipboardTool: NSObject, PEATool {
-    let id = "clipboard"
     let title = "Clipboard"
     let settingsSymbol = "doc.on.clipboard"
     let statusMenuTitle: String? = nil
@@ -159,7 +158,6 @@ final class ClipboardTool: NSObject, PEATool {
         )
     }
 
-    /// Paste the next stack item and remove it from the stack.
     /// `rich` also puts the stored HTML or RTF on the pasteboard.
     private func pasteAndPop(rich: Bool = false) {
         monitor.poll() // pick up a copy from the last half second
@@ -242,7 +240,6 @@ final class ClipboardTool: NSObject, PEATool {
     }
 }
 
-/// What text actions need from the clipboard.
 extension ClipboardTool: ClipboardAccess {
     func suspendRecording() {
         monitor.poll() // a real copy from the last half second still counts
@@ -255,7 +252,6 @@ extension ClipboardTool: ClipboardAccess {
 
     /// An explicit request, so Pause Recording and the ignore list (both
     /// about copies made in the background) don't apply. The secret rules do.
-    @discardableResult
     func addToStack(_ text: String) -> Bool {
         guard text.utf8.count <= PasteboardMonitor.maxBytes, !text.allSatisfy(\.isWhitespace) else { return false }
         record(ClipboardCapture(text: text, html: nil, rtf: nil))

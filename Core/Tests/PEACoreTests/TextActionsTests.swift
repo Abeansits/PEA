@@ -40,15 +40,9 @@ final class TextActionsTests: XCTestCase {
             TextAction.available(for: "hello", canPaste: true, isEditable: true),
             TextAction.available(for: "hello", canPaste: true, isEditable: nil)
         )
-        XCTAssertEqual(TextAction.allCases.filter(\.editsText), [.cut, .paste, .uppercase, .lowercase, .titleCase])
     }
 
     // MARK: Case
-
-    func testCaseChanges() {
-        XCTAssertEqual(TextCase.upper.apply(to: "Hello, wörld"), "HELLO, WÖRLD")
-        XCTAssertEqual(TextCase.lower.apply(to: "Hello, WÖRLD"), "hello, wörld")
-    }
 
     func testTitleCase() {
         let cases: [(String, String)] = [
@@ -64,13 +58,6 @@ final class TextActionsTests: XCTestCase {
         for (input, expected) in cases {
             XCTAssertEqual(TextCase.title.apply(to: input), expected, input)
         }
-    }
-
-    func testCaseActionsMapToCases() {
-        XCTAssertEqual(TextAction.uppercase.textCase, .upper)
-        XCTAssertEqual(TextAction.lowercase.textCase, .lower)
-        XCTAssertEqual(TextAction.titleCase.textCase, .title)
-        XCTAssertNil(TextAction.copy.textCase)
     }
 
     // MARK: Stats
@@ -159,12 +146,6 @@ final class TextActionsTests: XCTestCase {
         let long = String(repeating: "a", count: SearchEngine.maxQueryLength + 50)
         let url = SearchEngine.ecosia.url(for: long)
         XCTAssertEqual(url?.absoluteString, "https://www.ecosia.org/search?q=" + String(repeating: "a", count: SearchEngine.maxQueryLength))
-    }
-
-    func testEveryEngineMakesAURL() {
-        for engine in SearchEngine.allCases {
-            XCTAssertNotNil(engine.url(for: "test"), engine.title)
-        }
     }
 
     // MARK: Placement

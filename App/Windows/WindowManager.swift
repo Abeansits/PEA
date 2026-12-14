@@ -71,7 +71,6 @@ private struct WindowKey: Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(CFHash(element)) }
 }
 
-/// A window of another app.
 private struct AXWindow {
     let element: AXUIElement
     let app: AXUIElement
@@ -103,7 +102,6 @@ private struct AXWindow {
     /// Moves the window to `target` and returns where it ended up. A window
     /// with a minimum or fixed size can't take every size; it is then nudged
     /// back inside the screen.
-    @discardableResult
     func setFrame(_ target: CGRect, displays: [Display]) -> CGRect {
         // With this flag on (some apps set it, and so do assistive tools),
         // every step animates and windows land in the wrong place.

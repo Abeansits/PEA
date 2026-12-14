@@ -13,9 +13,7 @@ public struct ClipItem: Codable, Hashable, Identifiable, Sendable {
     /// never written to disk, never synced, and they expire.
     public var isSensitive: Bool
     public var expiresAt: Date?
-    /// HTML from the pasteboard, when the copy had formatting or links.
-    /// Plain text stays `text`. Nil when the copy was plain, or when the
-    /// item is sensitive.
+    /// Nil when the copy was plain, or when the item is sensitive.
     public var html: String?
     /// RTF from the pasteboard, kept only when there was no HTML.
     public var rtf: Data?
@@ -90,7 +88,7 @@ public struct ClipItem: Codable, Hashable, Identifiable, Sendable {
 }
 
 /// Which item ⇧⌘V pastes next.
-public enum PasteOrder: String, Codable, CaseIterable, Sendable {
+public enum PasteOrder: String, Sendable {
     /// copy A, B, C → paste C, B, A
     case lastInFirstOut
     /// copy A, B, C → paste A, B, C

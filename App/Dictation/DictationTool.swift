@@ -5,12 +5,10 @@ import Combine
 import PEACore
 import SwiftUI
 
-/// What Settings shows about the speech model.
 @MainActor
 final class DictationStatus: ObservableObject {
     enum Engine: Equatable {
         case checking
-        /// The Mac is older than macOS 26.
         case needsNewerSystem
         case unsupported
         case needsDownload
@@ -26,7 +24,6 @@ final class DictationStatus: ObservableObject {
 /// Speech is turned into text on this Mac; no audio or text leaves it.
 @MainActor
 final class DictationTool: NSObject, PEATool {
-    let id = "dictation"
     let title = "Dictation"
     let settingsSymbol = "mic"
     let statusMenuTitle: String? = "Dictation"
@@ -79,8 +76,8 @@ final class DictationTool: NSObject, PEATool {
         super.init()
     }
 
-    /// Called by the host after launch. Loads the speech model when this
-    /// Mac already has it; it never starts a download on its own.
+    /// Loads the speech model when this Mac already has it; it never
+    /// starts a download on its own.
     func start() {
         capture.onBuffer = { [transcriber] buffer in transcriber?.feed(buffer) }
         capture.onLevel = { [weak self] level in self?.hud.model.level = level }
@@ -95,7 +92,6 @@ final class DictationTool: NSObject, PEATool {
         Task { await refreshStatus() }
     }
 
-    /// Called by the host on quit.
     func prepareForTermination() {
         send(.cancelled)
     }
@@ -197,7 +193,7 @@ final class DictationTool: NSObject, PEATool {
         case .authorized:
             break
         case .notDetermined:
-            AudioCapture.requestPermission { [weak self] _ in self?.status.microphone = AudioCapture.permission }
+            AudioCapture.requestPermission { [weak self] in self?.status.microphone = AudioCapture.permission }
             return abort("Allow the microphone, then try again.")
         default:
             return abort("The microphone is off for PEA. See Settings → Dictation.")

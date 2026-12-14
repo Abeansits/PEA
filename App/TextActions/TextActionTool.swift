@@ -5,7 +5,6 @@ import SwiftUI
 
 @MainActor
 final class TextActionTool: NSObject, PEATool {
-    let id = "textActions"
     let title = "Text Actions"
     let settingsSymbol = "character.cursor.ibeam"
     let statusMenuTitle: String? = "Text Actions"
@@ -44,8 +43,6 @@ final class TextActionTool: NSObject, PEATool {
         super.init()
     }
 
-    /// Called by the host after launch. Watches mouse selections while
-    /// "Show when you select text" is on.
     func start() {
         watcher.onSelectionGesture = { [weak self] start, end in
             self?.handleSelectionGesture(start: start, end: end)

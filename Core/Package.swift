@@ -1,9 +1,7 @@
 // swift-tools-version:5.9
 import PackageDescription
 
-// Platform-independent logic for PEA (history, paste stack, secret detection,
-// search, window layout). Kept free of AppKit/CloudKit so it can be
-// unit-tested anywhere.
+// Kept free of AppKit/CloudKit so it can be unit-tested anywhere.
 let package = Package(
     name: "PEACore",
     platforms: [.macOS(.v14)],

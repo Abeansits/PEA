@@ -9,6 +9,5 @@ enum Log {
     static let textActions = Logger(subsystem: "PEA", category: "textActions")
     /// Dictation timings and failures. Never what was said.
     static let dictation = Logger(subsystem: "PEA", category: "dictation")
-    /// The mouse button tap starting, stopping, and being turned back on.
     static let mouse = Logger(subsystem: "PEA", category: "mouse")
 }

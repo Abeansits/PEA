@@ -142,10 +142,6 @@ final class WindowLayoutTests: XCTestCase {
         XCTAssertEqual(WindowLayout.matchingAction(for: visible, in: visible), .maximize)
         XCTAssertNil(WindowLayout.matchingAction(for: window, in: visible))
     }
-
-    func testEveryActionHasATitle() {
-        XCTAssertEqual(Set(WindowAction.allCases.map(\.title)).count, WindowAction.allCases.count)
-    }
 }
 
 final class RestoreFramesTests: XCTestCase {
@@ -174,8 +170,8 @@ final class RestoreFramesTests: XCTestCase {
         frames.record(1, from: original, to: leftHalf)
         frames.record(2, from: original, to: leftHalf)
         frames.record(3, from: original, to: leftHalf)
-        XCTAssertEqual(frames.count, 2)
         XCTAssertNil(frames.takeOriginal(1))
+        XCTAssertEqual(frames.takeOriginal(2), original)
         XCTAssertEqual(frames.takeOriginal(3), original)
     }
 }

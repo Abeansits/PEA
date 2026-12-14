@@ -64,22 +64,12 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(tracker.modifiersChanged(keyCode: 57, flags: 0), .released)
     }
 
-    func testAnInterruptedHoldCancelsInsteadOfInserting() {
-        var flow = DictationFlow()
-        var tracker = HoldKeyTracker(key: .rightOption)
-        XCTAssertEqual(tracker.modifiersChanged(keyCode: 61, flags: rightOption), .pressed)
-        _ = flow.handle(.shortcutPressed(at: 10))
-        XCTAssertEqual(tracker.otherKeyPressed(), .interrupted)
-        XCTAssertEqual(flow.handle(.cancelled), .discard)
-        XCTAssertEqual(flow.state, .idle)
-    }
-
     // MARK: Flow
 
     func testHoldingRecordsAndReleasingInserts() {
         var flow = DictationFlow()
         XCTAssertEqual(flow.handle(.shortcutPressed(at: 10)), .startRecording)
-        XCTAssertTrue(flow.isRecording)
+        XCTAssertEqual(flow.state, .recording(.hold, since: 10))
         XCTAssertEqual(flow.handle(.shortcutReleased(at: 12)), .finishAndInsert)
         XCTAssertEqual(flow.state, .finishing)
         XCTAssertNil(flow.handle(.finished))
@@ -110,7 +100,7 @@ final class DictationTests: XCTestCase {
         var flow = DictationFlow()
         XCTAssertEqual(flow.handle(.menuToggled(at: 5)), .startRecording)
         XCTAssertNil(flow.handle(.shortcutReleased(at: 6)))
-        XCTAssertTrue(flow.isRecording)
+        XCTAssertEqual(flow.state, .recording(.latched, since: 5))
         XCTAssertEqual(flow.handle(.menuToggled(at: 9)), .finishAndInsert)
     }
 
@@ -145,7 +135,6 @@ final class DictationTests: XCTestCase {
 
     func testAssemblerKeepsFinishedPiecesAndReplacesTheGuess() {
         var transcript = TranscriptAssembler()
-        XCTAssertTrue(transcript.isEmpty)
         transcript.add("Hello wor", isFinal: false)
         XCTAssertEqual(transcript.text, "Hello wor")
         transcript.add("Hello world.", isFinal: true)

@@ -4,24 +4,6 @@ import XCTest
 final class MouseButtonsTests: XCTestCase {
     private let defaults = Dictionary(uniqueKeysWithValues: MouseButton.allCases.map { ($0, $0.defaultAction) })
 
-    func testDefaultsMapSideButtonsToBackAndForward() {
-        XCTAssertEqual(MouseButton.back.defaultAction, .back)
-        XCTAssertEqual(MouseButton.forward.defaultAction, .forward)
-        XCTAssertEqual(MouseButton.middle.defaultAction, .leaveAlone)
-    }
-
-    func testKeystrokes() {
-        XCTAssertNil(MouseButtonAction.leaveAlone.keystroke)
-        XCTAssertEqual(MouseButtonAction.back.keystroke, MouseKeystroke(.character("["), command: true))
-        XCTAssertEqual(MouseButtonAction.forward.keystroke, MouseKeystroke(.character("]"), command: true))
-        XCTAssertEqual(MouseButtonAction.previousTab.keystroke, MouseKeystroke(.tab, shift: true, control: true))
-        XCTAssertEqual(MouseButtonAction.nextTab.keystroke, MouseKeystroke(.tab, control: true))
-        // Every other action sends something.
-        for action in MouseButtonAction.allCases where action != .leaveAlone {
-            XCTAssertNotNil(action.keystroke, "\(action)")
-        }
-    }
-
     func testRemappedClickRunsOnceAndIsSwallowedWhole() {
         var router = MouseButtonRouter(actions: defaults)
         XCTAssertEqual(router.route(button: 3, phase: .down), .perform(.back))

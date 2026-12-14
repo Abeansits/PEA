@@ -3,7 +3,6 @@ import Foundation
 /// An extra mouse button PEA can remap, by its `CGEvent` button number.
 /// 0 and 1 (left and right) are never touched.
 public enum MouseButton: Int, CaseIterable, Sendable {
-    /// Clicking the scroll wheel.
     case middle = 2
     /// The rear side button, "button 4" in most apps.
     case back = 3
@@ -28,7 +27,7 @@ public enum MouseButton: Int, CaseIterable, Sendable {
 }
 
 /// What a remapped button does instead of its click.
-public enum MouseButtonAction: String, CaseIterable, Codable, Sendable {
+public enum MouseButtonAction: String, CaseIterable, Sendable {
     /// The app gets the click as usual.
     case leaveAlone
     case back
