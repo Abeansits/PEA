@@ -96,7 +96,7 @@ Rebind on the next main-queue turn after `Preferences.objectWillChange` or `pref
 2. A separator.
 3. Every tool whose `statusMenuTitle` is non-nil, in tool-list order. The parent item's title is `statusMenuTitle`, its action is nil, and its submenu is that tool's `menuItems()`.
 4. A separator.
-5. `Settings…` (`keyEquivalent` `","`, target `AppDelegate`) and `Quit PEA` (`keyEquivalent` `"q"`, target `AppDelegate`).
+5. `Settings…` (`keyEquivalent` `","`, target `AppDelegate`), then `Check for Updates…` (or `Update to x.y.z` when a newer GitHub release is ready; no key equivalent; target `AppDelegate.checkOrInstallUpdate`; disabled while a check or install is in progress), then `Quit PEA` (`keyEquivalent` `"q"`, target `AppDelegate`).
 
 The host does not retarget tool items. Separators stay separators.
 
@@ -130,7 +130,7 @@ The status item is the SF Symbol `paperclip`, accessibility description `PEA`, `
 
 ## Lifecycle
 
-`AppDelegate.applicationDidFinishLaunching`: create the status item, wire `onStatusChange`, call `host.start()`, then `NSApp.registerForRemoteNotifications()`. Registration is on the delegate because it is an `NSApp` call.
+`AppDelegate.applicationDidFinishLaunching`: create the status item, wire `onStatusChange`, call `host.start()`, then `Updater.shared.checkOnLaunch()` when `checkForUpdates` is on, then `NSApp.registerForRemoteNotifications()`. Registration is on the delegate because it is an `NSApp` call. The update check asks `https://api.github.com/repos/Abeansits/PEA/releases/latest` and does not block launch.
 
 `ClipboardTool.start()`:
 
@@ -159,7 +159,7 @@ enum SettingsWindow {
 
 It is an `NSTabViewController` with `tabStyle` `.toolbar`, `styleMask` `[.titled, .closable]`, `toolbarStyle` `.preference`, `isReleasedWhenClosed` false, centered. Each tab is an `NSHostingController` with `sizingOptions` `.preferredContentSize`, the tool's `title`, and `NSImage(systemSymbolName: tool.settingsSymbol)`.
 
-Tab order is `tools`, then General. General is not a `PEATool`. Its symbol is `gearshape`, its label is `General`, and its view is `GeneralSettingsView` in `App/Shell/GeneralSettingsView.swift` (launch at login via `SMAppService.mainApp`, and the About block that reads `CFBundleShortVersionString`).
+Tab order is `tools`, then General. General is not a `PEATool`. Its symbol is `gearshape`, its label is `General`, and its view is `GeneralSettingsView` in `App/Shell/GeneralSettingsView.swift` (launch at login via `SMAppService.mainApp`, the update check, and the About block that reads `CFBundleShortVersionString`).
 
 `AppDelegate` holds the `NSWindow?` and builds it lazily with `SettingsWindow.make(tools: host.tools)`. It does not construct a clipboard or windows view itself.
 
@@ -177,13 +177,15 @@ Its footer says the menu bar's history and paste items work with the shortcuts o
 
 ## Preferences
 
-`App/Preferences.swift` is the only `ObservableObject` and the only `UserDefaults` facade. Tools add keys there. Do not split defaults across files, and do not give a tool its own `UserDefaults` suite.
+`App/Preferences.swift` is the only `UserDefaults` facade. `Updater` is the other `ObservableObject`; its check progress is not saved. Tools add keys on `Preferences`. Do not split defaults across files, and do not give a tool its own `UserDefaults` suite.
 
 Text Actions adds `textActionsShowOnSelect` (default `true`: show the bar after a mouse selection or a second click on the cursor), `textActionsSwitchOnApps` (default `true`: turn on Accessibility in Chromium browsers and Electron apps), `textActionShortcutsEnabled` (default `true`, parallel to the other two switches), `textActionShortcut` (an `AppShortcut` stored as JSON like the clipboard shortcuts, default `.textActions` = ⌃⌥A), and `searchEngine` (a `SearchEngine` raw value, default `duckDuckGo`).
 
 Dictation adds `dictationShortcutsEnabled` (default `true`), `dictationShortcut` (default `.dictation` = ⌃⌥S), `dictationHoldKey` (a `HoldKey?` stored as its raw value, default none: a modifier held alone replaces the shortcut), `dictationRemovesFillers` (default `true`), `dictationModelCleanup` (default `false`: the Apple Intelligence pass), `dictationAddsSpace` (default `true`), and `dictationVocabulary` (`[VocabularyEntry]` stored as JSON, default empty).
 
 Caffeine adds `caffeineShortcutsEnabled` (default `true`), `caffeineShortcut` (default `.caffeine` = ⌃⌥W), `caffeineKeepsScreenOn` (default `true`), `caffeineStopsOnLowBattery` (default `false`; the threshold is 20%, in `PowerGuard`), and `caffeineStopsOnUnplug` (default `false`). The shortcut switch does not end a session.
+
+`checkForUpdates` (default `true`) is General's "Check for updates on launch" switch. It is not a shortcut switch. The install itself lives in `App/Updater.swift`: it downloads `PEA-<version>.zip`, runs `codesign -v`, and replaces the running app only when the new certificate chain matches. A copy under `DerivedData` or `build`, or a folder that is not writable, opens the release page instead. Quit still goes through `NSApp.terminate`, so history is saved before the swap.
 
 Every tool has its own shortcut switch: `clipboardShortcutsEnabled`, `windowShortcutsEnabled`, `textActionShortcutsEnabled`, `dictationShortcutsEnabled`, and `caffeineShortcutsEnabled`. Each is a `@Published` bool whose `didSet` writes it, registered with a default of `true` and read in `init` with `defaults.bool(forKey:)`. A new key follows the same pattern, so a settings domain that predates it gets the default. Do not rename existing keys; that would reset them. Pause recording (`recordingPaused`) is not a shortcut switch.
 
@@ -319,4 +321,4 @@ When a tool's shortcuts, settings, or behavior change, update its README section
 - `App/Caffeine/PowerMonitor.swift`
 - `App/Caffeine/CaffeineSettingsView.swift`
 
-These are at `App/`. They are shell services, not tools: `HotKeys.swift`, `Shortcut.swift`, `Preferences.swift`, `Log.swift`, `main.swift`, `AppDelegate.swift`.
+These are at `App/`. They are shell services, not tools: `HotKeys.swift`, `Shortcut.swift`, `Preferences.swift`, `Log.swift`, `Updater.swift`, `main.swift`, `AppDelegate.swift`.

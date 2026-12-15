@@ -2,8 +2,8 @@
 import PackageDescription
 
 // Platform-independent logic for PEA (history, paste stack, secret detection,
-// search, window layout, keep-awake sessions). Kept free of AppKit, IOKit,
-// and CloudKit so it can be unit-tested anywhere.
+// search, window layout, keep-awake sessions, release check). Kept free of
+// AppKit, IOKit, and CloudKit so it can be unit-tested anywhere.
 let package = Package(
     name: "PEACore",
     platforms: [.macOS(.v14)],

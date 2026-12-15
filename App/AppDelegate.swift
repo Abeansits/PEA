@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         host.clipboard.onStatusChange = { [weak self] in self?.applyStatusAppearance() }
         host.caffeine.onStatusChange = { [weak self] in self?.applyStatusAppearance() }
         host.start()
+        Updater.shared.checkOnLaunch()
         NSApp.registerForRemoteNotifications() // lets iCloud push changes to us
     }
 
@@ -33,6 +34,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func quit() { NSApp.terminate(nil) }
+
+    @objc func checkOrInstallUpdate() { Updater.shared.perform() }
 
     private func setUpStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)

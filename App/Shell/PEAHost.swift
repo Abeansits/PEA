@@ -97,6 +97,14 @@ final class PEAHost: NSObject, NSMenuDelegate {
         let settings = NSMenuItem(title: "Settings…", action: #selector(AppDelegate.showSettings), keyEquivalent: ",")
         settings.target = appDelegate
         menu.addItem(settings)
+        let update = NSMenuItem(
+            title: Updater.shared.menuTitle,
+            action: #selector(AppDelegate.checkOrInstallUpdate),
+            keyEquivalent: ""
+        )
+        update.target = appDelegate
+        update.isEnabled = !Updater.shared.isBusy
+        menu.addItem(update)
         let quit = NSMenuItem(title: "Quit PEA", action: #selector(AppDelegate.quit), keyEquivalent: "q")
         quit.target = appDelegate
         menu.addItem(quit)
