@@ -15,7 +15,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 | # | Tool | Replaces | Status |
 |---|---|---|---|
 | 1 | Clipboard | — | Shipped |
-| 2 | Windows | Magnet | Shipped. [Spec](specs/windows.md) |
+| 2 | Windows | Magnet | Shipped, drag to snap included. [Spec](specs/windows.md) |
 | 3 | Text actions | PopClip | Shipped. [Spec](specs/text-actions.md) |
 | 4 | Dictation | Wispr Flow, MacParakeet | Built and tried on one Mac; the full test plan is not done. [Spec](specs/dictation.md) |
 | 5 | Caffeine | Amphetamine | v1 built. Timer, screen on or off, 20% battery, unplug. [Spec](specs/caffeine.md) |
@@ -27,7 +27,8 @@ History, paste stack, secret filtering, iCloud sync. See the [README](../README.
 Next, in order:
 
 1. **Sync without CloudKit.** CloudKit needs a paid Apple Developer membership. An optional encrypted copy of the history file in a folder you pick (iCloud Drive or any synced folder) would cover a free account.
-2. **Pin a few clips** so the history limit and "forget after" can't drop them.
+
+Shipped since: **pinned clips** (⌘P in history). They're listed first, don't count toward the history limit, aren't forgotten, survive Clear History, and sync.
 
 Left out on purpose: Universal Clipboard recording, image and file history, snippet expansion, any sync server that isn't yours.
 
@@ -36,7 +37,7 @@ Left out on purpose: Universal Clipboard recording, image and file history, snip
 Snap the focused window to halves, quarters, thirds or full screen from the keyboard. [Spec](specs/windows.md).
 
 - **v1 (shipped):** Magnet's default shortcuts, a Move Window menu, Restore, move to next/previous display.
-- **v2:** drag a window to a screen edge to snap it, with a preview; rebind each shortcut.
+- **v2 (in progress):** drag a window to a screen edge or corner to snap it, with a preview (shipped). Next: rebind each shortcut.
 
 ### 3. Text actions
 

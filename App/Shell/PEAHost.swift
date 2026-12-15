@@ -34,6 +34,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
 
     func start() {
         clipboard.start()
+        windows.start()
         textActions.start()
         dictation.start()
         caffeine.start()

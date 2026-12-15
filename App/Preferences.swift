@@ -40,6 +40,8 @@ final class Preferences: ObservableObject {
     @Published var historyShortcut: AppShortcut { didSet { store(historyShortcut, key: Key.historyShortcut) } }
     @Published var pasteShortcut: AppShortcut { didSet { store(pasteShortcut, key: Key.pasteShortcut) } }
     @Published var windowShortcutsEnabled: Bool { didSet { defaults.set(windowShortcutsEnabled, forKey: Key.windowShortcutsEnabled) } }
+    /// Drag a window to a screen edge or corner to snap it.
+    @Published var windowDragSnapEnabled: Bool { didSet { defaults.set(windowDragSnapEnabled, forKey: Key.windowDragSnapEnabled) } }
     @Published var clipboardShortcutsEnabled: Bool { didSet { defaults.set(clipboardShortcutsEnabled, forKey: Key.clipboardShortcutsEnabled) } }
     @Published var textActionShortcutsEnabled: Bool { didSet { defaults.set(textActionShortcutsEnabled, forKey: Key.textActionShortcutsEnabled) } }
     @Published var textActionShortcut: AppShortcut { didSet { store(textActionShortcut, key: Key.textActionShortcut) } }
@@ -103,6 +105,7 @@ final class Preferences: ObservableObject {
         static let historyShortcut = "historyShortcut"
         static let pasteShortcut = "pasteShortcut"
         static let windowShortcutsEnabled = "windowShortcutsEnabled"
+        static let windowDragSnapEnabled = "windowDragSnapEnabled"
         static let clipboardShortcutsEnabled = "clipboardShortcutsEnabled"
         static let textActionShortcutsEnabled = "textActionShortcutsEnabled"
         static let textActionShortcut = "textActionShortcut"
@@ -148,6 +151,7 @@ final class Preferences: ObservableObject {
             Key.ignoredApps: SecretDetector.defaultIgnoredApps,
             Key.recordingPaused: false,
             Key.windowShortcutsEnabled: true,
+            Key.windowDragSnapEnabled: true,
             Key.clipboardShortcutsEnabled: true,
             Key.textActionShortcutsEnabled: true,
             Key.textActionsShowOnSelect: true,
@@ -175,6 +179,7 @@ final class Preferences: ObservableObject {
         historyShortcut = Self.loadShortcut(Key.historyShortcut, from: defaults, fallback: .showHistory)
         pasteShortcut = Self.loadShortcut(Key.pasteShortcut, from: defaults, fallback: .pasteNext)
         windowShortcutsEnabled = defaults.bool(forKey: Key.windowShortcutsEnabled)
+        windowDragSnapEnabled = defaults.bool(forKey: Key.windowDragSnapEnabled)
         clipboardShortcutsEnabled = defaults.bool(forKey: Key.clipboardShortcutsEnabled)
         textActionShortcutsEnabled = defaults.bool(forKey: Key.textActionShortcutsEnabled)
         textActionShortcut = Self.loadShortcut(Key.textActionShortcut, from: defaults, fallback: .textActions)
