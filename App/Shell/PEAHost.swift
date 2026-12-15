@@ -89,6 +89,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
             }
         }
         menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: "Tools"))
         for tool in tools {
             guard let title = tool.statusMenuTitle else { continue }
             let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
