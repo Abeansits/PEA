@@ -94,23 +94,25 @@ Rebind on the next main-queue turn after `Preferences.objectWillChange` or `pref
 
 `menuNeedsUpdate` builds this, top to bottom:
 
-1. Every tool whose `statusMenuTitle` is nil, in tool-list order. Today that is only Clipboard: append `clipboard.menuItems()` directly, including the separator the tool returns.
-2. A separator.
+1. Every tool whose `statusMenuTitle` is nil, in tool-list order. Today that is only Clipboard: append `clipboard.menuItems()` directly, including the section headers and separator the tool returns.
+2. A separator, then the section header `Tools` (`NSMenuItem.sectionHeader(title:)`).
 3. Every tool whose `statusMenuTitle` is non-nil, in tool-list order. The parent item's title is `statusMenuTitle`, its action is nil, and its submenu is that tool's `menuItems()`.
 4. A separator.
 5. `Settings…` (`keyEquivalent` `","`, target `AppDelegate`), then `Check for Updates…` (or `Update to x.y.z` when a newer GitHub release is ready; no key equivalent; target `AppDelegate.checkOrInstallUpdate`; disabled while a check or install is in progress), then `Quit PEA` (`keyEquivalent` `"q"`, target `AppDelegate`).
 
-The host does not retarget tool items. Separators stay separators.
+The host does not retarget tool items. Separators and section headers stay as they are. The last group (Settings, updates, Quit) has no header, like other Mac apps.
 
 Clipboard's `menuItems()`:
 
 | Item | Action | Enabled when | Key equivalent |
 |---|---|---|---|
-| Show History | `StackPanelController.show()` (not `toggle`) | always | `historyShortcut` |
+| header `Paste Stack` | | | |
 | Paste Next | `pasteAndPop()` after 0.15 s | stack is non-empty; title uses `preview(maxLength: 48)` when there is a next item | `pasteShortcut` |
 | Paste Next with Style | `pasteAndPop(rich: true)` after 0.15 s | stack non-empty, next item `hasRichText`, and `pasteShortcut.addingOption() != pasteShortcut` | `pasteShortcut.addingOption()` |
 | Clear Stack | `model.clearStack()` | stack non-empty | none |
 | separator | | | |
+| header `History` | | | |
+| Show History | `StackPanelController.show()` (not `toggle`) | always | `historyShortcut` |
 | Pause Recording | `recordingPaused.toggle()`, checkmark follows the flag | always | none |
 | Clear History… | the existing `NSAlert` (iCloud wording when `syncEnabled`) | always | none |
 

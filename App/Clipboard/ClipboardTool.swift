@@ -55,15 +55,7 @@ final class ClipboardTool: NSObject, PEATool {
         let pasteShortcut = prefs.pasteShortcut
         var items: [NSMenuItem] = []
 
-        let show = NSMenuItem(
-            title: "Show History",
-            action: #selector(showHistory),
-            keyEquivalent: shortcutsOn ? showShortcut.key : ""
-        )
-        show.keyEquivalentModifierMask = showShortcut.modifierFlags
-        show.target = self
-        items.append(show)
-
+        items.append(.sectionHeader(title: "Paste Stack"))
         let stackCount = model.history.stack.count
         let next = model.history.peek(order: prefs.pasteOrder)
         let pasteTitle = next.map { "Paste Next: \($0.preview(maxLength: 48))" } ?? "Paste Next"
@@ -95,6 +87,15 @@ final class ClipboardTool: NSObject, PEATool {
         items.append(clear)
 
         items.append(.separator())
+        items.append(.sectionHeader(title: "History"))
+        let show = NSMenuItem(
+            title: "Show History",
+            action: #selector(showHistory),
+            keyEquivalent: shortcutsOn ? showShortcut.key : ""
+        )
+        show.keyEquivalentModifierMask = showShortcut.modifierFlags
+        show.target = self
+        items.append(show)
         let pause = NSMenuItem(title: "Pause Recording", action: #selector(togglePause), keyEquivalent: "")
         pause.state = prefs.recordingPaused ? .on : .off
         pause.target = self
