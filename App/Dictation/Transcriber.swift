@@ -1,10 +1,8 @@
 import AVFoundation
 import Speech
 
-/// Whether a speech engine can run right now.
 enum TranscriberStatus: Equatable {
     case ready
-    /// The speech model isn't on this Mac yet.
     case needsDownload
     case downloading
     /// No model for this language.
@@ -151,7 +149,6 @@ final class AppleTranscriber: Transcriber {
         }
     }
 
-    /// One press of the shortcut.
     private final class Recording {
         var analyzer: SpeechAnalyzer?
         var startup: Task<Void, Error>?

@@ -5,7 +5,7 @@ import CoreGraphics
 #endif
 
 /// Something a window shortcut does to the focused window.
-public enum WindowAction: String, CaseIterable, Codable, Sendable {
+public enum WindowAction: String, CaseIterable, Sendable {
     case leftHalf, rightHalf, topHalf, bottomHalf
     case topLeft, topRight, bottomLeft, bottomRight
     case leftThird, centerThird, rightThird, leftTwoThirds, rightTwoThirds
@@ -77,7 +77,6 @@ public struct ScreenRegion: Equatable, Sendable {
 /// One screen. Both frames use Accessibility coordinates: the origin is the
 /// top-left corner of the main screen and y grows downward.
 public struct Display: Equatable, Sendable {
-    /// The whole screen.
     public var frame: CGRect
     /// The screen minus the menu bar and the Dock.
     public var visibleFrame: CGRect
@@ -247,8 +246,6 @@ public struct RestoreFrames<Key: Hashable> {
     public init(capacity: Int = 100) {
         self.capacity = max(1, capacity)
     }
-
-    public var count: Int { entries.count }
 
     /// Records a move of `key` from `current` to `placed`.
     public mutating func record(_ key: Key, from current: CGRect, to placed: CGRect) {

@@ -50,11 +50,6 @@ public struct DictationFlow: Equatable, Sendable {
 
     public init() {}
 
-    public var isRecording: Bool {
-        if case .recording = state { return true }
-        return false
-    }
-
     public mutating func handle(_ event: Event) -> Effect? {
         switch (state, event) {
         case (.idle, .shortcutPressed(let time)):
@@ -102,7 +97,7 @@ public struct DictationFlow: Equatable, Sendable {
 
 /// A modifier key that records while it is held on its own, instead of a
 /// shortcut with a letter.
-public enum HoldKey: String, Codable, CaseIterable, Sendable {
+public enum HoldKey: String, CaseIterable, Sendable {
     case rightOption
     case rightCommand
     case rightControl
@@ -234,7 +229,6 @@ public struct HoldKeyTracker: Equatable, Sendable {
         return nil
     }
 
-    /// A key that isn't a modifier went down.
     public mutating func otherKeyPressed() -> Signal? {
         guard isHeld else { return nil }
         isHeld = false
@@ -265,8 +259,6 @@ public struct TranscriptAssembler: Equatable, Sendable {
     public var text: String {
         (finalized + volatile).trimmingCharacters(in: .whitespacesAndNewlines)
     }
-
-    public var isEmpty: Bool { text.isEmpty }
 }
 
 // MARK: Cleanup

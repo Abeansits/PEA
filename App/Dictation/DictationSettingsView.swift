@@ -97,7 +97,7 @@ struct DictationSettingsView: View {
                 LabeledContent("Microphone") {
                     permission(status.microphone == .authorized) {
                         if status.microphone == .notDetermined {
-                            AudioCapture.requestPermission { _ in refresh() }
+                            AudioCapture.requestPermission { refresh() }
                         } else {
                             AudioCapture.openMicrophoneSettings()
                         }

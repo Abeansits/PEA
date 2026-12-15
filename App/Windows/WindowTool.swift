@@ -5,7 +5,6 @@ import SwiftUI
 
 @MainActor
 final class WindowTool: NSObject, PEATool {
-    let id = "windows"
     let title = "Windows"
     let settingsSymbol = "rectangle.split.2x1"
     let statusMenuTitle: String? = "Move Window"

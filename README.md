@@ -7,6 +7,7 @@ Small, private Mac tools in one menu bar app. No analytics, no accounts, no in-a
 - **[Text Actions](#text-actions)**: select text and a small PopClip-style strip appears above it: search, cut, copy, paste, open a link, push to the paste stack, change case, count words.
 - **[Dictation](#dictation)**: hold a shortcut, talk, let go, and the text is typed where the cursor is. Speech is turned into text on your Mac.
 - **[Caffeine](#caffeine)**: keep the Mac awake for a timer. The time left shows on the paperclip.
+- **[Mouse](#mouse)**: the back and forward side buttons work in every app, not just Chrome, without Logitech's (or anyone's) mouse software.
 
 What's next per tool is in the [roadmap](docs/ROADMAP.md).
 
@@ -92,6 +93,20 @@ The paperclip keeps the paste-stack count and adds the time left (`42m`, or `On`
 
 No extra permission. The full behavior is in the [spec](docs/specs/caffeine.md).
 
+## Mouse
+
+macOS handles the scroll wheel, the sideways thumb wheel and the wheel click on its own, but only some apps (Chrome, Firefox) read the side buttons. PEA turns them into keystrokes every app understands:
+
+| Button | Default |
+|---|---|
+| Back (rear side button) | Back, ⌘[ |
+| Forward (front side button) | Forward, ⌘] |
+| Wheel click | left alone |
+
+Settings → Mouse sets each button to Back, Forward, Previous tab (⌃⇧⇥), Next tab (⌃⇥) or Leave alone. A remapped click is swallowed whole, so Chrome doesn't go back twice. **Mouse → Remap Mouse Buttons** in the menu bar switches it off, for a game that wants the raw buttons.
+
+PEA catches only those three buttons, never the keyboard, left or right clicks, or scrolling. That needs the **Accessibility** permission, the same switch Windows uses. While it's missing PEA checks again every few seconds, so remapping starts as soon as you allow it. The full behavior is in the [spec](docs/specs/mouse.md).
+
 ## Build & install
 
 Requirements: Xcode 26+ to build (Dictation compiles against the macOS 26 SDK), macOS 14+ to run (Dictation itself needs macOS 26), [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
@@ -141,7 +156,7 @@ On first launch:
 
 1. **Paste keystrokes.** macOS asks to let PEA control this Mac and access your data. PEA needs that to send ⌘V into the app you're in. Without it, the text is still put on the clipboard and you press ⌘V yourself. The switch lives under Privacy & Security, in the same list as Accessibility (named Device Control and Data Access on macOS 27). A new signature can reset it. If pasting stops, remove the old PEA row and allow the current app.
 2. If macOS asks whether PEA may read the clipboard, choose **Allow**. Reading the clipboard is what PEA does.
-3. **Accessibility**, the first time you use a window shortcut. Window snapping needs it to move other apps' windows. It's a separate switch from paste keystrokes, in the same list.
+3. **Accessibility**, the first time you use a window shortcut. Window snapping needs it to move other apps' windows, and Mouse needs it to catch the side buttons. It's a separate switch from paste keystrokes, in the same list.
 4. **Microphone**, the first time you hold the dictation shortcut.
 5. Optional: enable **Launch at login** in Settings → General.
 
@@ -167,7 +182,7 @@ Layout:
 ```
 Core/           PEACore Swift package: history, stack, dedupe/merge, secret detection, search,
                 persistence, window layout geometry, text actions, dictation rules, keep-awake sessions,
-                release check (pure Foundation, tested)
+                release check, mouse button routing (pure Foundation, tested)
 App/            menu bar, hot keys, settings window, update check
 App/Shell/      tool protocol, host, General settings
 App/Clipboard/  pasteboard monitor, paste injection, history panel, CloudKit sync
@@ -175,6 +190,7 @@ App/Windows/    Accessibility window mover, window shortcuts, Windows settings t
 App/TextActions/ selection watcher and reader, action bar, Text Actions settings tab
 App/Dictation/  microphone capture, speech engine, cleanup model, panel, Dictation settings tab
 App/Caffeine/   keep-awake assertion, power-source monitor, Caffeine settings tab
+App/Mouse/      mouse button tap, Mouse settings tab
 Config/         Info.plist, entitlements, signing xcconfig
 docs/           roadmap, architecture, and per-tool specs
 ```
@@ -216,6 +232,12 @@ Caffeine:
 - A session ends when PEA quits, including an update installed over a running copy. It does not resume.
 - Closing the lid can still sleep the Mac. There is no closed-display mode.
 - The 20% and unplug stops are off until you turn them on in Settings → Caffeine.
+
+Mouse:
+
+- The thumb gesture button on Logitech MX mice isn't supported. It needs Logitech's own protocol.
+- No scroll settings yet (smooth scrolling, a mouse-only scroll direction).
+- No per-app rules; remapping is on or off everywhere.
 
 ## Roadmap
 

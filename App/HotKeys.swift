@@ -24,7 +24,6 @@ final class HotKeyCenter {
 
     private var entries: [UInt32: Entry] = [:]
     private var nextID: UInt32 = 1
-    private var handler: EventHandlerRef?
     private static let signature: OSType = 0x5045_4121 // 'PEA!'
 
     init() {
@@ -51,7 +50,7 @@ final class HotKeyCenter {
                 }
             }
             return noErr
-        }, specs.count, specs, Unmanaged.passUnretained(self).toOpaque(), &handler)
+        }, specs.count, specs, Unmanaged.passUnretained(self).toOpaque(), nil)
 
         // Shortcuts are bound to key codes, so follow keyboard layout switches.
         DistributedNotificationCenter.default().addObserver(
@@ -62,26 +61,22 @@ final class HotKeyCenter {
         }
     }
 
-    /// Registers ⌘⇧`character` etc. Returns false if another app already owns it.
-    @discardableResult
-    func register(_ character: Character, modifiers: UInt32, action: @escaping () -> Void) -> Bool {
+    func register(_ character: Character, modifiers: UInt32, action: @escaping () -> Void) {
         register(.character(character), modifiers: modifiers, action: action)
     }
 
-    @discardableResult
-    func register(_ key: HotKey, modifiers: UInt32, action: @escaping () -> Void) -> Bool {
-        add(key, modifiers: modifiers, action: action, onRelease: nil).installed
+    func register(_ key: HotKey, modifiers: UInt32, action: @escaping () -> Void) {
+        _ = add(key, modifiers: modifiers, action: action, onRelease: nil)
     }
 
     /// A shortcut that also reports the key coming back up. Carbon doesn't
     /// promise the release when ⌃ or ⌥ is let go first, so a caller that
     /// depends on it should also watch the key itself.
-    @discardableResult
     func register(
         _ character: Character, modifiers: UInt32,
         onPress: @escaping () -> Void, onRelease: @escaping () -> Void
-    ) -> Bool {
-        add(.character(character), modifiers: modifiers, action: onPress, onRelease: onRelease).installed
+    ) {
+        _ = add(.character(character), modifiers: modifiers, action: onPress, onRelease: onRelease)
     }
 
     /// A shortcut held only for a moment (Escape while dictating). Returns
@@ -208,5 +203,6 @@ enum KeyboardLayout {
         "0": kVK_ANSI_0, "1": kVK_ANSI_1, "2": kVK_ANSI_2, "3": kVK_ANSI_3,
         "4": kVK_ANSI_4, "5": kVK_ANSI_5, "6": kVK_ANSI_6, "7": kVK_ANSI_7,
         "8": kVK_ANSI_8, "9": kVK_ANSI_9,
+        "[": kVK_ANSI_LeftBracket, "]": kVK_ANSI_RightBracket,
     ]
 }

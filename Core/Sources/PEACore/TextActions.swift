@@ -5,7 +5,7 @@ import CoreGraphics
 #endif
 
 /// Something the action bar does with the selected text.
-public enum TextAction: String, CaseIterable, Codable, Sendable {
+public enum TextAction: String, CaseIterable, Sendable {
     case search, cut, copy, paste, selectAll, openLink, addToStack, uppercase, lowercase, titleCase
 
     /// The label on the bar's button.
@@ -57,7 +57,6 @@ public enum TextAction: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// Non-nil for the actions that replace the selection with a new case.
     public var textCase: TextCase? {
         switch self {
         case .uppercase: .upper
@@ -67,8 +66,6 @@ public enum TextAction: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// True for the actions that change the selected text, which only
-    /// make sense where it can be edited.
     public var editsText: Bool {
         switch self {
         case .cut, .paste, .uppercase, .lowercase, .titleCase: true
@@ -100,7 +97,7 @@ public enum TextAction: String, CaseIterable, Codable, Sendable {
     }
 }
 
-public enum TextCase: String, CaseIterable, Sendable {
+public enum TextCase: Sendable {
     case upper, lower, title
 
     public func apply(to text: String) -> String {
@@ -169,10 +166,6 @@ public struct TextStats: Equatable, Sendable {
 
 /// Finds a web or email address in a selection, for Open Link.
 public enum LinkDetector {
-    /// Selected text may only open a browser or a mail window. `file:` and
-    /// app schemes are refused: a selection shouldn't launch programs.
-    public static let allowedSchemes: Set<String> = ["http", "https", "mailto"]
-
     /// Without a scheme, `name.txt` or `README.md` would look like a domain.
     /// So a bare host must end in one of these, or start with `www.`.
     public static let bareTLDs: Set<String> = [
@@ -199,6 +192,7 @@ public enum LinkDetector {
 
         let lower = s.lowercased()
         if let separator = lower.range(of: "://") {
+            // `file:` and app schemes are refused: a selection shouldn't launch programs.
             let scheme = String(lower[..<separator.lowerBound])
             guard scheme == "http" || scheme == "https",
                   let url = URL(string: s), let host = url.host, !host.isEmpty
@@ -291,8 +285,7 @@ public enum LinkDetector {
     }
 }
 
-/// Where Search sends the selection.
-public enum SearchEngine: String, CaseIterable, Codable, Sendable {
+public enum SearchEngine: String, CaseIterable, Sendable {
     case duckDuckGo, google, kagi, bing, ecosia
 
     public var title: String {
@@ -315,7 +308,6 @@ public enum SearchEngine: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// Longer selections are cut to this many characters.
     public static let maxQueryLength = 500
 
     /// Whitespace runs, line breaks included, become single spaces. Every
@@ -331,7 +323,6 @@ public enum SearchEngine: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// Where the action bar goes.
 public enum BarPlacement {
     /// The bar's bottom-left corner, in AppKit screen coordinates (y grows
     /// up). Centered above `anchor` with `gap` between them; below it when

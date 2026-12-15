@@ -4,9 +4,7 @@ import PEACore
 enum SecretHandling: String, CaseIterable, Identifiable {
     /// Keep in memory for `secretTTL` seconds; never written to disk or synced.
     case keepBriefly
-    /// Drop it entirely.
     case neverStore
-    /// Treat like any other text.
     case off
 
     var id: String { rawValue }
@@ -20,7 +18,6 @@ enum SecretHandling: String, CaseIterable, Identifiable {
     }
 }
 
-/// User settings, backed by UserDefaults.
 @MainActor
 final class Preferences: ObservableObject {
     static let shared = Preferences()
@@ -52,12 +49,10 @@ final class Preferences: ObservableObject {
     @Published var textActionsSwitchOnApps: Bool { didSet { defaults.set(textActionsSwitchOnApps, forKey: Key.textActionsSwitchOnApps) } }
     @Published var searchEngine: SearchEngine { didSet { defaults.set(searchEngine.rawValue, forKey: Key.searchEngine) } }
     @Published var dictationShortcutsEnabled: Bool { didSet { defaults.set(dictationShortcutsEnabled, forKey: Key.dictationShortcutsEnabled) } }
-    /// Held while speaking.
     @Published var dictationShortcut: AppShortcut { didSet { store(dictationShortcut, key: Key.dictationShortcut) } }
     /// A modifier held on its own instead of `dictationShortcut`. Nil
     /// means the shortcut.
     @Published var dictationHoldKey: HoldKey? { didSet { defaults.set(dictationHoldKey?.rawValue ?? "", forKey: Key.dictationHoldKey) } }
-    /// Take out "um" and "uh".
     @Published var dictationRemovesFillers: Bool { didSet { defaults.set(dictationRemovesFillers, forKey: Key.dictationRemovesFillers) } }
     /// Let the on-device language model fix punctuation and spelling.
     @Published var dictationModelCleanup: Bool { didSet { defaults.set(dictationModelCleanup, forKey: Key.dictationModelCleanup) } }
@@ -67,6 +62,10 @@ final class Preferences: ObservableObject {
     @Published var dictationVocabulary: [VocabularyEntry] {
         didSet { defaults.set(try? JSONEncoder().encode(dictationVocabulary), forKey: Key.dictationVocabulary) }
     }
+    @Published var mouseButtonsEnabled: Bool { didSet { defaults.set(mouseButtonsEnabled, forKey: Key.mouseButtonsEnabled) } }
+    @Published var mouseMiddleButtonAction: MouseButtonAction { didSet { defaults.set(mouseMiddleButtonAction.rawValue, forKey: Key.mouseMiddleButtonAction) } }
+    @Published var mouseBackButtonAction: MouseButtonAction { didSet { defaults.set(mouseBackButtonAction.rawValue, forKey: Key.mouseBackButtonAction) } }
+    @Published var mouseForwardButtonAction: MouseButtonAction { didSet { defaults.set(mouseForwardButtonAction.rawValue, forKey: Key.mouseForwardButtonAction) } }
     @Published var caffeineShortcutsEnabled: Bool { didSet { defaults.set(caffeineShortcutsEnabled, forKey: Key.caffeineShortcutsEnabled) } }
     /// Toggles a 1 hour session.
     @Published var caffeineShortcut: AppShortcut { didSet { store(caffeineShortcut, key: Key.caffeineShortcut) } }
@@ -119,6 +118,10 @@ final class Preferences: ObservableObject {
         static let dictationModelCleanup = "dictationModelCleanup"
         static let dictationAddsSpace = "dictationAddsSpace"
         static let dictationVocabulary = "dictationVocabulary"
+        static let mouseButtonsEnabled = "mouseButtonsEnabled"
+        static let mouseMiddleButtonAction = "mouseMiddleButtonAction"
+        static let mouseBackButtonAction = "mouseBackButtonAction"
+        static let mouseForwardButtonAction = "mouseForwardButtonAction"
         static let caffeineShortcutsEnabled = "caffeineShortcutsEnabled"
         static let caffeineShortcut = "caffeineShortcut"
         static let caffeineKeepsScreenOn = "caffeineKeepsScreenOn"
@@ -137,6 +140,10 @@ final class Preferences: ObservableObject {
               !shortcut.key.isEmpty
         else { return fallback }
         return shortcut
+    }
+
+    private static func loadAction(_ key: String, from defaults: UserDefaults, button: MouseButton) -> MouseButtonAction {
+        MouseButtonAction(rawValue: defaults.string(forKey: key) ?? "") ?? button.defaultAction
     }
 
     private init() {
@@ -161,6 +168,10 @@ final class Preferences: ObservableObject {
             Key.dictationRemovesFillers: true,
             Key.dictationModelCleanup: false,
             Key.dictationAddsSpace: true,
+            Key.mouseButtonsEnabled: true,
+            Key.mouseMiddleButtonAction: MouseButton.middle.defaultAction.rawValue,
+            Key.mouseBackButtonAction: MouseButton.back.defaultAction.rawValue,
+            Key.mouseForwardButtonAction: MouseButton.forward.defaultAction.rawValue,
             Key.caffeineShortcutsEnabled: true,
             Key.caffeineKeepsScreenOn: true,
             Key.caffeineStopsOnLowBattery: false,
@@ -194,6 +205,10 @@ final class Preferences: ObservableObject {
         dictationAddsSpace = defaults.bool(forKey: Key.dictationAddsSpace)
         dictationVocabulary = defaults.data(forKey: Key.dictationVocabulary)
             .flatMap { try? JSONDecoder().decode([VocabularyEntry].self, from: $0) } ?? []
+        mouseButtonsEnabled = defaults.bool(forKey: Key.mouseButtonsEnabled)
+        mouseMiddleButtonAction = Self.loadAction(Key.mouseMiddleButtonAction, from: defaults, button: .middle)
+        mouseBackButtonAction = Self.loadAction(Key.mouseBackButtonAction, from: defaults, button: .back)
+        mouseForwardButtonAction = Self.loadAction(Key.mouseForwardButtonAction, from: defaults, button: .forward)
         caffeineShortcutsEnabled = defaults.bool(forKey: Key.caffeineShortcutsEnabled)
         caffeineShortcut = Self.loadShortcut(Key.caffeineShortcut, from: defaults, fallback: .caffeine)
         caffeineKeepsScreenOn = defaults.bool(forKey: Key.caffeineKeepsScreenOn)

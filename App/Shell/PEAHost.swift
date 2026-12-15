@@ -7,6 +7,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
     let windows: WindowTool
     let textActions: TextActionTool
     let dictation: DictationTool
+    let mouse: MouseTool
     let caffeine: CaffeineTool
     let tools: [any PEATool]
     let hotKeys = HotKeyCenter()
@@ -21,14 +22,16 @@ final class PEAHost: NSObject, NSMenuDelegate {
         let clipboard = ClipboardTool(prefs: prefs)
         let windows = WindowTool(prefs: prefs)
         let textActions = TextActionTool(prefs: prefs, clipboard: clipboard)
+        let mouse = MouseTool(prefs: prefs)
         self.clipboard = clipboard
         self.windows = windows
         let dictation = DictationTool(prefs: prefs, clipboard: clipboard)
         let caffeine = CaffeineTool(prefs: prefs)
         self.textActions = textActions
         self.dictation = dictation
+        self.mouse = mouse
         self.caffeine = caffeine
-        self.tools = [clipboard, windows, textActions, dictation, caffeine]
+        self.tools = [clipboard, windows, textActions, dictation, caffeine, mouse]
         super.init()
     }
 
@@ -38,6 +41,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
         textActions.start()
         dictation.start()
         caffeine.start()
+        mouse.start()
         bindHotKeys()
         observePreferences()
     }
@@ -53,8 +57,8 @@ final class PEAHost: NSObject, NSMenuDelegate {
     }
 
     /// Installed in tool-list order, so on shared keys Clipboard beats
-    /// Windows, both beat Text Actions, all three beat Dictation, and all
-    /// four beat Caffeine.
+    /// Windows, both beat Text Actions, all three beat Dictation, all
+    /// four beat Caffeine, and all five beat Mouse.
     private func bindHotKeys() {
         hotKeys.unregisterAll()
         guard !prefs.isCapturingShortcut else { return }
@@ -63,6 +67,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
         textActions.installHotKeys(into: hotKeys)
         dictation.installHotKeys(into: hotKeys)
         caffeine.installHotKeys(into: hotKeys)
+        mouse.installHotKeys(into: hotKeys)
     }
 
     private func observePreferences() {

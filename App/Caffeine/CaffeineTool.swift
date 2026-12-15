@@ -5,7 +5,6 @@ import SwiftUI
 
 @MainActor
 final class CaffeineTool: NSObject, PEATool {
-    let id = "caffeine"
     let title = "Caffeine"
     let settingsSymbol = "cup.and.saucer"
 

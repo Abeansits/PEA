@@ -3,7 +3,6 @@ import SwiftUI
 
 @MainActor
 protocol PEATool: AnyObject {
-    var id: String { get }
     var title: String { get }
     /// SF Symbol name on the Settings toolbar tab.
     var settingsSymbol: String { get }

@@ -24,9 +24,9 @@ final class AudioCapture {
         AVCaptureDevice.authorizationStatus(for: .audio)
     }
 
-    static func requestPermission(_ done: @escaping @MainActor (Bool) -> Void) {
-        AVCaptureDevice.requestAccess(for: .audio) { granted in
-            Task { @MainActor in done(granted) }
+    static func requestPermission(_ done: @escaping @MainActor () -> Void) {
+        AVCaptureDevice.requestAccess(for: .audio) { _ in
+            Task { @MainActor in done() }
         }
     }
 

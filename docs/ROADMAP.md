@@ -6,7 +6,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 
 - **macOS only.** AppKit and SwiftUI, public APIs, no third-party packages.
 - **One app.** One menu bar icon, one Settings window with a tab per tool.
-- **Off means off.** A tool that's switched off registers no shortcuts. Its menu items still run. Clipboard's shortcut switch is separate from Pause recording. Caffeine's shortcut switch does not end a session.
+- **Off means off.** A tool that's switched off registers no shortcuts. Its menu items still run. Clipboard's shortcut switch is separate from Pause recording. Caffeine's shortcut switch does not end a session. Mouse has no shortcuts; its switch removes the button tap.
 - **Private.** Nothing leaves the Mac except your own iCloud sync. No analytics. Models that run on the Mac (Apple's speech and language models) are fine; macOS downloads them from Apple.
 - **Tested core.** Logic that doesn't need the OS goes in `PEACore` with unit tests; `App/<Tool>/` holds the OS glue.
 
@@ -19,6 +19,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 | 3 | Text actions | PopClip | Shipped. [Spec](specs/text-actions.md) |
 | 4 | Dictation | Wispr Flow, MacParakeet | Built and tried on one Mac; the full test plan is not done. [Spec](specs/dictation.md) |
 | 5 | Caffeine | Amphetamine | v1 built. Timer, screen on or off, 20% battery, unplug. [Spec](specs/caffeine.md) |
+| 6 | Mouse | Logi Options+, SensibleSideButtons | Built, testing. [Spec](specs/mouse.md) |
 
 ### 1. Clipboard
 
@@ -64,6 +65,14 @@ Keep the Mac awake for a timer, from the menu bar. [Spec](specs/caffeine.md).
 
 - **v1 (built):** 15 minutes, 30 minutes, 1 hour, 2 hours, a custom length, or until you turn it off. ⌃⌥W toggles a 1 hour session. The time left sits on the paperclip, after the paste-stack count. "Keep the screen on" is the default. Optional stops: at 20% battery, and when the adapter unplugs (only the AC-to-battery transition). Quitting ends the session. It does not resume at launch.
 - **Left out on purpose:** triggers, Drive Alive, AppleScript, closed-lid mode, a second menu bar icon.
+
+### 6. Mouse
+
+Make the side buttons work in every app, with no vendor software. [Spec](specs/mouse.md).
+
+- **v1 (built, testing):** back and forward side buttons send ⌘[ and ⌘]; each extra button (and the wheel click) can be Back, Forward, Previous tab, Next tab or Leave alone. One switch, also in the menu bar.
+- **v1.1:** scroll settings for the mouse only: reverse direction while the trackpad keeps natural scrolling, scroll speed, maybe smooth scrolling.
+- **Later:** the Logitech thumb gesture button, if it can be reached over Bluetooth without Logitech's software; per-app rules.
 
 ## Adding a tool
 

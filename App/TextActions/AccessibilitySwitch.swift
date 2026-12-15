@@ -28,8 +28,6 @@ final class AccessibilitySwitch {
         "com.vivaldi.Vivaldi", "com.operasoftware.Opera",
     ]
 
-    var isRunning: Bool { !observers.isEmpty }
-
     func start() {
         guard observers.isEmpty else { return }
         let center = NSWorkspace.shared.notificationCenter

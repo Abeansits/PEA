@@ -2,7 +2,7 @@ import AppKit
 import ApplicationServices
 import PEACore
 
-/// What text actions need from the clipboard tool. Pasteboard changes PEA
+/// What Text Actions and Dictation need from the clipboard tool. Pasteboard changes PEA
 /// makes on its own must not land in history.
 @MainActor
 protocol ClipboardAccess: AnyObject {
@@ -12,7 +12,6 @@ protocol ClipboardAccess: AnyObject {
     func resumeRecording()
     /// Push onto the paste stack (and into history), like a copy would.
     /// False when the text is too large or blank.
-    @discardableResult
     func addToStack(_ text: String) -> Bool
 }
 
