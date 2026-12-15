@@ -51,6 +51,7 @@ final class HistoryModel: ObservableObject {
     }
 
     func use(_ id: UUID) { mutate { $0.use(id) } }
+    func setPinned(_ id: UUID, _ pinned: Bool) { mutate { $0.setPinned(id, pinned) } }
     func delete(_ id: UUID) { mutate { $0.delete([id]) } }
     func removeAll() { mutate { $0.removeAll() } }
     func clearStack() { mutate { $0.clearStack(); return SyncDelta() } }
@@ -60,8 +61,13 @@ final class HistoryModel: ObservableObject {
     }
     func setCapacity(_ capacity: Int) { mutate { $0.setCapacity(capacity) } }
 
-    func applyRemote(id: UUID, text: String, createdAt: Date, lastUsedAt: Date) {
-        mutate { $0.applyRemote(id: id, text: text, createdAt: createdAt, lastUsedAt: lastUsedAt) }
+    func applyRemote(id: UUID, text: String, createdAt: Date, lastUsedAt: Date, pinnedAt: Date?, pinChangedAt: Date?) {
+        mutate {
+            $0.applyRemote(
+                id: id, text: text, createdAt: createdAt, lastUsedAt: lastUsedAt,
+                pinnedAt: pinnedAt, pinChangedAt: pinChangedAt
+            )
+        }
     }
 
     func applyRemoteDeletion(_ id: UUID) {

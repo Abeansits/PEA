@@ -10,4 +10,6 @@ enum Log {
     /// Dictation timings and failures. Never what was said.
     static let dictation = Logger(subsystem: "PEA", category: "dictation")
     static let mouse = Logger(subsystem: "PEA", category: "mouse")
+    /// Keep-awake failures. No clipboard text.
+    static let caffeine = Logger(subsystem: "PEA", category: "caffeine")
 }

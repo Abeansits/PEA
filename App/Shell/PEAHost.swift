@@ -8,6 +8,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
     let textActions: TextActionTool
     let dictation: DictationTool
     let mouse: MouseTool
+    let caffeine: CaffeineTool
     let tools: [any PEATool]
     let hotKeys = HotKeyCenter()
 
@@ -25,23 +26,28 @@ final class PEAHost: NSObject, NSMenuDelegate {
         self.clipboard = clipboard
         self.windows = windows
         let dictation = DictationTool(prefs: prefs, clipboard: clipboard)
+        let caffeine = CaffeineTool(prefs: prefs)
         self.textActions = textActions
         self.dictation = dictation
         self.mouse = mouse
-        self.tools = [clipboard, windows, textActions, dictation, mouse]
+        self.caffeine = caffeine
+        self.tools = [clipboard, windows, textActions, dictation, caffeine, mouse]
         super.init()
     }
 
     func start() {
         clipboard.start()
+        windows.start()
         textActions.start()
         dictation.start()
+        caffeine.start()
         mouse.start()
         bindHotKeys()
         observePreferences()
     }
 
     func prepareForTermination() {
+        caffeine.prepareForTermination()
         dictation.prepareForTermination()
         clipboard.prepareForTermination()
     }
@@ -51,7 +57,8 @@ final class PEAHost: NSObject, NSMenuDelegate {
     }
 
     /// Installed in tool-list order, so on shared keys Clipboard beats
-    /// Windows, both beat Text Actions, and all three beat Dictation.
+    /// Windows, both beat Text Actions, all three beat Dictation, all
+    /// four beat Caffeine, and all five beat Mouse.
     private func bindHotKeys() {
         hotKeys.unregisterAll()
         guard !prefs.isCapturingShortcut else { return }
@@ -59,6 +66,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
         windows.installHotKeys(into: hotKeys)
         textActions.installHotKeys(into: hotKeys)
         dictation.installHotKeys(into: hotKeys)
+        caffeine.installHotKeys(into: hotKeys)
         mouse.installHotKeys(into: hotKeys)
     }
 
@@ -95,6 +103,14 @@ final class PEAHost: NSObject, NSMenuDelegate {
         let settings = NSMenuItem(title: "Settings…", action: #selector(AppDelegate.showSettings), keyEquivalent: ",")
         settings.target = appDelegate
         menu.addItem(settings)
+        let update = NSMenuItem(
+            title: Updater.shared.menuTitle,
+            action: #selector(AppDelegate.checkOrInstallUpdate),
+            keyEquivalent: ""
+        )
+        update.target = appDelegate
+        update.isEnabled = !Updater.shared.isBusy
+        menu.addItem(update)
         let quit = NSMenuItem(title: "Quit PEA", action: #selector(AppDelegate.quit), keyEquivalent: "q")
         quit.target = appDelegate
         menu.addItem(quit)

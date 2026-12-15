@@ -15,6 +15,10 @@ final class AudioCapture {
     private let engine = AVAudioEngine()
     private var observer: NSObjectProtocol?
     private(set) var isRunning = false
+    /// One queued route-change restart. A second notice while it waits is dropped.
+    private var routeRestartQueued = false
+    /// Bumped on every `start`, so a restart queued for the previous take is ignored.
+    private var captureID = 0
 
     static var permission: AVAuthorizationStatus {
         AVCaptureDevice.authorizationStatus(for: .audio)
@@ -34,6 +38,8 @@ final class AudioCapture {
 
     func start(format: AVAudioFormat) throws {
         stop()
+        captureID += 1
+        let captureID = self.captureID
         let input = engine.inputNode
         let inputFormat = input.outputFormat(forBus: 0)
         // No input device reports a rate of 0.
@@ -69,14 +75,20 @@ final class AudioCapture {
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
         ) { [weak self] _ in
             // AirPods switch to their microphone mode when recording
-            // starts, and that stops the engine. Carry on with the new
-            // input; give up only when there is none.
-            guard let self, self.isRunning else { return }
-            do {
-                try self.start(format: format)
-            } catch {
-                self.stop()
-                self.onInterruption?()
+            // starts, and that stops the engine. Restart off this
+            // callback: doing it here re-enters start and can abort the take.
+            guard let self, self.isRunning, self.captureID == captureID, !self.routeRestartQueued else { return }
+            self.routeRestartQueued = true
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.routeRestartQueued = false
+                guard self.isRunning, self.captureID == captureID, !self.engine.isRunning else { return }
+                do {
+                    try self.start(format: format)
+                } catch {
+                    self.stop()
+                    self.onInterruption?()
+                }
             }
         }
         engine.prepare()
@@ -90,6 +102,7 @@ final class AudioCapture {
     }
 
     func stop() {
+        routeRestartQueued = false
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
         engine.inputNode.removeTap(onBus: 0)

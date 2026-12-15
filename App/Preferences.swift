@@ -37,6 +37,8 @@ final class Preferences: ObservableObject {
     @Published var historyShortcut: AppShortcut { didSet { store(historyShortcut, key: Key.historyShortcut) } }
     @Published var pasteShortcut: AppShortcut { didSet { store(pasteShortcut, key: Key.pasteShortcut) } }
     @Published var windowShortcutsEnabled: Bool { didSet { defaults.set(windowShortcutsEnabled, forKey: Key.windowShortcutsEnabled) } }
+    /// Drag a window to a screen edge or corner to snap it.
+    @Published var windowDragSnapEnabled: Bool { didSet { defaults.set(windowDragSnapEnabled, forKey: Key.windowDragSnapEnabled) } }
     @Published var clipboardShortcutsEnabled: Bool { didSet { defaults.set(clipboardShortcutsEnabled, forKey: Key.clipboardShortcutsEnabled) } }
     @Published var textActionShortcutsEnabled: Bool { didSet { defaults.set(textActionShortcutsEnabled, forKey: Key.textActionShortcutsEnabled) } }
     @Published var textActionShortcut: AppShortcut { didSet { store(textActionShortcut, key: Key.textActionShortcut) } }
@@ -64,6 +66,17 @@ final class Preferences: ObservableObject {
     @Published var mouseMiddleButtonAction: MouseButtonAction { didSet { defaults.set(mouseMiddleButtonAction.rawValue, forKey: Key.mouseMiddleButtonAction) } }
     @Published var mouseBackButtonAction: MouseButtonAction { didSet { defaults.set(mouseBackButtonAction.rawValue, forKey: Key.mouseBackButtonAction) } }
     @Published var mouseForwardButtonAction: MouseButtonAction { didSet { defaults.set(mouseForwardButtonAction.rawValue, forKey: Key.mouseForwardButtonAction) } }
+    @Published var caffeineShortcutsEnabled: Bool { didSet { defaults.set(caffeineShortcutsEnabled, forKey: Key.caffeineShortcutsEnabled) } }
+    /// Toggles a 1 hour session.
+    @Published var caffeineShortcut: AppShortcut { didSet { store(caffeineShortcut, key: Key.caffeineShortcut) } }
+    /// When false, the display may sleep while the Mac stays awake.
+    @Published var caffeineKeepsScreenOn: Bool { didSet { defaults.set(caffeineKeepsScreenOn, forKey: Key.caffeineKeepsScreenOn) } }
+    /// End a session at `PowerGuard.lowBatteryPercent` on battery. Default off.
+    @Published var caffeineStopsOnLowBattery: Bool { didSet { defaults.set(caffeineStopsOnLowBattery, forKey: Key.caffeineStopsOnLowBattery) } }
+    /// End a session only when power goes from the adapter to the battery. Default off.
+    @Published var caffeineStopsOnUnplug: Bool { didSet { defaults.set(caffeineStopsOnUnplug, forKey: Key.caffeineStopsOnUnplug) } }
+    /// Ask GitHub for a newer release when PEA opens. Default on.
+    @Published var checkForUpdates: Bool { didSet { defaults.set(checkForUpdates, forKey: Key.checkForUpdates) } }
     /// True while Settings is waiting for a new shortcut. Not saved.
     @Published var isCapturingShortcut = false
     /// True once "Keep at most" was saved in this settings domain (changed
@@ -91,6 +104,7 @@ final class Preferences: ObservableObject {
         static let historyShortcut = "historyShortcut"
         static let pasteShortcut = "pasteShortcut"
         static let windowShortcutsEnabled = "windowShortcutsEnabled"
+        static let windowDragSnapEnabled = "windowDragSnapEnabled"
         static let clipboardShortcutsEnabled = "clipboardShortcutsEnabled"
         static let textActionShortcutsEnabled = "textActionShortcutsEnabled"
         static let textActionShortcut = "textActionShortcut"
@@ -108,6 +122,12 @@ final class Preferences: ObservableObject {
         static let mouseMiddleButtonAction = "mouseMiddleButtonAction"
         static let mouseBackButtonAction = "mouseBackButtonAction"
         static let mouseForwardButtonAction = "mouseForwardButtonAction"
+        static let caffeineShortcutsEnabled = "caffeineShortcutsEnabled"
+        static let caffeineShortcut = "caffeineShortcut"
+        static let caffeineKeepsScreenOn = "caffeineKeepsScreenOn"
+        static let caffeineStopsOnLowBattery = "caffeineStopsOnLowBattery"
+        static let caffeineStopsOnUnplug = "caffeineStopsOnUnplug"
+        static let checkForUpdates = "checkForUpdates"
     }
 
     private func store(_ shortcut: AppShortcut, key: String) {
@@ -138,6 +158,7 @@ final class Preferences: ObservableObject {
             Key.ignoredApps: SecretDetector.defaultIgnoredApps,
             Key.recordingPaused: false,
             Key.windowShortcutsEnabled: true,
+            Key.windowDragSnapEnabled: true,
             Key.clipboardShortcutsEnabled: true,
             Key.textActionShortcutsEnabled: true,
             Key.textActionsShowOnSelect: true,
@@ -151,6 +172,11 @@ final class Preferences: ObservableObject {
             Key.mouseMiddleButtonAction: MouseButton.middle.defaultAction.rawValue,
             Key.mouseBackButtonAction: MouseButton.back.defaultAction.rawValue,
             Key.mouseForwardButtonAction: MouseButton.forward.defaultAction.rawValue,
+            Key.caffeineShortcutsEnabled: true,
+            Key.caffeineKeepsScreenOn: true,
+            Key.caffeineStopsOnLowBattery: false,
+            Key.caffeineStopsOnUnplug: false,
+            Key.checkForUpdates: true,
         ])
         historyLimit = defaults.integer(forKey: Key.historyLimit)
         pasteOrder = PasteOrder(rawValue: defaults.string(forKey: Key.pasteOrder) ?? "") ?? .firstInFirstOut
@@ -164,6 +190,7 @@ final class Preferences: ObservableObject {
         historyShortcut = Self.loadShortcut(Key.historyShortcut, from: defaults, fallback: .showHistory)
         pasteShortcut = Self.loadShortcut(Key.pasteShortcut, from: defaults, fallback: .pasteNext)
         windowShortcutsEnabled = defaults.bool(forKey: Key.windowShortcutsEnabled)
+        windowDragSnapEnabled = defaults.bool(forKey: Key.windowDragSnapEnabled)
         clipboardShortcutsEnabled = defaults.bool(forKey: Key.clipboardShortcutsEnabled)
         textActionShortcutsEnabled = defaults.bool(forKey: Key.textActionShortcutsEnabled)
         textActionShortcut = Self.loadShortcut(Key.textActionShortcut, from: defaults, fallback: .textActions)
@@ -182,5 +209,11 @@ final class Preferences: ObservableObject {
         mouseMiddleButtonAction = Self.loadAction(Key.mouseMiddleButtonAction, from: defaults, button: .middle)
         mouseBackButtonAction = Self.loadAction(Key.mouseBackButtonAction, from: defaults, button: .back)
         mouseForwardButtonAction = Self.loadAction(Key.mouseForwardButtonAction, from: defaults, button: .forward)
+        caffeineShortcutsEnabled = defaults.bool(forKey: Key.caffeineShortcutsEnabled)
+        caffeineShortcut = Self.loadShortcut(Key.caffeineShortcut, from: defaults, fallback: .caffeine)
+        caffeineKeepsScreenOn = defaults.bool(forKey: Key.caffeineKeepsScreenOn)
+        caffeineStopsOnLowBattery = defaults.bool(forKey: Key.caffeineStopsOnLowBattery)
+        caffeineStopsOnUnplug = defaults.bool(forKey: Key.caffeineStopsOnUnplug)
+        checkForUpdates = defaults.bool(forKey: Key.checkForUpdates)
     }
 }

@@ -20,6 +20,49 @@ final class DictationTests: XCTestCase {
         var tracker = HoldKeyTracker(key: .rightOption)
         XCTAssertNil(tracker.modifiersChanged(keyCode: 58, flags: 0x8_0000 | 0x20))
         XCTAssertNil(tracker.modifiersChanged(keyCode: 58, flags: 0))
+        // Generic Option and no key code: could be either side.
+        XCTAssertNil(tracker.modifiersChanged(keyCode: 0, flags: 0x8_0000))
+    }
+
+    func testAMissingKeyCodeStillSeesTheSideBit() {
+        var tracker = HoldKeyTracker(key: .rightOption)
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 0, flags: rightOption), .pressed)
+        XCTAssertTrue(tracker.isHeld)
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 0, flags: 0), .released)
+        XCTAssertFalse(tracker.isHeld)
+    }
+
+    func testAMissingSideBitStillSeesTheKeyCode() {
+        var tracker = HoldKeyTracker(key: .rightOption)
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 61, flags: 0x8_0000), .pressed)
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 61, flags: 0), .released)
+        // The other side's bit is set, and the key code is ours: not alone.
+        var both = HoldKeyTracker(key: .rightOption)
+        XCTAssertNil(both.modifiersChanged(keyCode: 61, flags: 0x8_0000 | 0x20))
+    }
+
+    func testAPollWithAnotherModifierInterrupts() {
+        var tracker = HoldKeyTracker(key: .rightOption)
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 0, flags: rightOption), .pressed)
+        XCTAssertEqual(tracker.modifiersChanged(keyCode: 0, flags: rightOption | leftShift), .interrupted)
+        XCTAssertFalse(tracker.isHeld)
+    }
+
+    func testPollPrefersSideBitsOverKeyState() {
+        let right = HoldKey.rightOption.pollSample(raw: rightOption, keyDown: false)
+        XCTAssertEqual(right.keyCode, 0)
+        XCTAssertTrue(right.isDown)
+
+        // Left Option is down. Key state claiming Right Option must not win.
+        let left = HoldKey.rightOption.pollSample(raw: 0x8_0000 | 0x20, keyDown: true)
+        XCTAssertFalse(left.isDown)
+
+        let fallback = HoldKey.rightOption.pollSample(raw: 0x8_0000, keyDown: true)
+        XCTAssertEqual(fallback.keyCode, 61)
+        XCTAssertTrue(fallback.isDown)
+        XCTAssertFalse(HoldKey.rightOption.pollSample(raw: 0x8_0000, keyDown: false).isDown)
+        XCTAssertFalse(HoldKey.needsKeyState(rightOption))
+        XCTAssertTrue(HoldKey.needsKeyState(0x8_0000))
     }
 
     func testAHoldKeyPressedAfterAnotherModifierIsAShortcut() {

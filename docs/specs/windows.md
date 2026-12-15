@@ -8,7 +8,7 @@ Move the focused window into a half, quarter, third or the whole screen with one
 
 ## Not in v1
 
-- Dragging a window to a screen edge to snap it.
+- Dragging a window to a screen edge to snap it. (Added in v2, below.)
 - Changing individual shortcuts.
 - Gaps between windows, animation.
 - Saved layouts, per-app rules, moving windows between Spaces.
@@ -80,6 +80,39 @@ Details that matter:
 
 ## v2
 
-- Drag to a screen edge or corner to snap, with a translucent preview.
+- **Drag to snap (shipped).** See below.
 - Rebind each shortcut. `AppShortcut` and `ShortcutField` handle characters only; they need arrow keys, ↩ and ⌫ first.
 - Optional gaps between windows.
+
+## Drag to snap
+
+Drag a window by its title bar to a screen edge or corner. A translucent rectangle shows where it will go; let go to snap it there, or move away from the edge to cancel.
+
+| Pointer at | Snaps to |
+|---|---|
+| left or right edge | that half |
+| top edge | the whole screen (maximize) |
+| a corner, within 80 pt of it along either edge | that quarter |
+| bottom edge | the left, center or right third, by where along the edge |
+
+- **Switch:** Settings → Windows → "Snap when dragged to an edge", on by default. Off removes the mouse monitor. It's separate from the shortcut switch.
+- **macOS tiling:** macOS 15 and later have their own "Drag windows to screen edges to tile" (System Settings → Desktop & Dock), on by default. With both on, both act on the same drag. Settings → Windows warns and links there when it's on.
+- **Restore:** ⌃⌥⌫ puts a snapped window back where it was before the drag.
+- **Edges shared by two displays** don't snap: the pointer crosses onto the other screen instead of stopping.
+- **Permission:** the same Accessibility grant as the shortcuts. Without it, drags are ignored silently (no prompt; the shortcuts prompt).
+
+How it works (`App/Windows/WindowDragSnapper.swift`, zones in `Core/Sources/PEACore/DragSnap.swift`):
+
+1. A global monitor sees left-button down, drag and up in other apps. Mouse events need no permission.
+2. On the first drag event, PEA asks Accessibility for the window under the pointer and reads its frame. On each following drag event it reads the frame again until the window has moved with the pointer (a window drag), changed size (a resize), or the pointer has gone 40 pt without the window moving (text selection, a tab being dragged out, the desktop). Only the first case goes on.
+3. From then on each drag event only does geometry: which display the pointer is on, which zone, and where the preview goes. No Accessibility calls until the drop.
+4. On mouse up inside a zone, the window gets that zone's layout through the same `setFrame` the shortcuts use.
+
+### Test plan (on a Mac)
+
+1. Drag a TextEdit window to each edge and corner; the preview matches where it lands. Move back out of a zone: the preview goes away and the drop leaves the window where it is.
+2. Select text by dragging inside TextEdit and Safari, and resize a window from its edge: no preview ever appears.
+3. Snap by dragging, then ⌃⌥⌫: the window returns to where it was before the drag.
+4. Two displays: each display's outer edges snap; the shared edge doesn't.
+5. Switch it off in Settings: dragging to an edge does nothing.
+6. With macOS's own edge tiling on, Settings → Windows shows the warning.

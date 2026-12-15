@@ -17,6 +17,12 @@ public struct ClipItem: Codable, Hashable, Identifiable, Sendable {
     public var html: String?
     /// RTF from the pasteboard, kept only when there was no HTML.
     public var rtf: Data?
+    /// When it was pinned. Nil when it isn't. Pinned clips are listed first
+    /// and kept past the history limit and "forget after".
+    public var pinnedAt: Date?
+    /// When it was last pinned or unpinned, on any device. When two Macs
+    /// disagree, the later change wins.
+    public var pinChangedAt: Date?
 
     public init(
         id: UUID = UUID(),
@@ -26,7 +32,9 @@ public struct ClipItem: Codable, Hashable, Identifiable, Sendable {
         isSensitive: Bool = false,
         expiresAt: Date? = nil,
         html: String? = nil,
-        rtf: Data? = nil
+        rtf: Data? = nil,
+        pinnedAt: Date? = nil,
+        pinChangedAt: Date? = nil
     ) {
         self.id = id
         self.text = text
@@ -36,7 +44,11 @@ public struct ClipItem: Codable, Hashable, Identifiable, Sendable {
         self.expiresAt = expiresAt
         self.html = isSensitive ? nil : html
         self.rtf = isSensitive ? nil : (html == nil ? rtf : nil)
+        self.pinnedAt = isSensitive ? nil : pinnedAt
+        self.pinChangedAt = pinChangedAt
     }
+
+    public var isPinned: Bool { pinnedAt != nil }
 
     public var hasRichText: Bool { html != nil || rtf != nil }
 

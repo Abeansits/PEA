@@ -195,9 +195,11 @@ final class ClipboardTool: NSObject, PEATool {
         NSApp.activate()
         let alert = NSAlert()
         alert.messageText = "Clear all clipboard history?"
-        alert.informativeText = prefs.syncEnabled
+        let pins = model.history.pinned.count
+        let kept = pins == 0 ? "" : (pins == 1 ? " Your pinned clip is kept." : " Your \(pins) pinned clips are kept.")
+        alert.informativeText = (prefs.syncEnabled
             ? "This removes it from all your devices synced through iCloud."
-            : "This can't be undone."
+            : "This can't be undone.") + kept
         alert.addButton(withTitle: "Clear History").hasDestructiveAction = true
         alert.addButton(withTitle: "Cancel")
         if alert.runModal() == .alertFirstButtonReturn {

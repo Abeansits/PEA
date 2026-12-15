@@ -49,6 +49,13 @@ final class WindowManager {
         }
     }
 
+    /// A window dragged to a screen edge was dropped there. `original` is
+    /// where it was before the drag, which Restore goes back to.
+    func snap(_ window: AXWindow, to target: CGRect, from original: CGRect) {
+        let placed = window.setFrame(target, displays: Self.displays())
+        restoreFrames.record(WindowKey(element: window.element), from: original, to: placed)
+    }
+
     /// Every screen, in Accessibility coordinates.
     static func displays() -> [Display] {
         // screens[0] holds the menu bar; both coordinate systems start there.
@@ -64,14 +71,15 @@ final class WindowManager {
 
 /// Hashes an Accessibility element the way CoreFoundation compares them, so
 /// the same window found twice maps to one entry.
-private struct WindowKey: Hashable {
+struct WindowKey: Hashable {
     let element: AXUIElement
 
     static func == (lhs: WindowKey, rhs: WindowKey) -> Bool { CFEqual(lhs.element, rhs.element) }
     func hash(into hasher: inout Hasher) { hasher.combine(CFHash(element)) }
 }
 
-private struct AXWindow {
+/// A window of another app.
+struct AXWindow {
     let element: AXUIElement
     let app: AXUIElement
 
@@ -94,6 +102,32 @@ private struct AXWindow {
         return window
     }
 
+    /// The window under `point` (Accessibility coordinates). Nil over the
+    /// desktop, the Dock, the menu bar, PEA's own windows, full-screen
+    /// windows and windows that can't move.
+    static func at(_ point: CGPoint) -> AXWindow? {
+        let systemWide = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(systemWide, 0.5)
+        var hit: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(systemWide, Float(point.x), Float(point.y), &hit) == .success,
+              let hit
+        else { return nil }
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(hit, &pid) == .success,
+              pid != ProcessInfo.processInfo.processIdentifier
+        else { return nil }
+        AXUIElementSetMessagingTimeout(hit, 0.5)
+        let role = copy(hit, kAXRoleAttribute) as? String
+        let candidate = role == (kAXWindowRole as String) ? hit : copyElement(hit, kAXWindowAttribute)
+        guard let candidate else { return nil }
+        AXUIElementSetMessagingTimeout(candidate, 0.5)
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 1)
+        let window = AXWindow(element: candidate, app: app)
+        guard !window.isFullScreen, window.isSettable(kAXPositionAttribute) else { return nil }
+        return window
+    }
+
     var frame: CGRect? {
         guard let origin = pointValue(kAXPositionAttribute), let size = sizeValue(kAXSizeAttribute) else { return nil }
         return CGRect(origin: origin, size: size)
@@ -102,6 +136,7 @@ private struct AXWindow {
     /// Moves the window to `target` and returns where it ended up. A window
     /// with a minimum or fixed size can't take every size; it is then nudged
     /// back inside the screen.
+    @discardableResult
     func setFrame(_ target: CGRect, displays: [Display]) -> CGRect {
         // With this flag on (some apps set it, and so do assistive tools),
         // every step animates and windows land in the wrong place.

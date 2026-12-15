@@ -1,6 +1,6 @@
 # PEA architecture
 
-This is the contract for the in-process shell. The host currently ships five tools. Adding another one follows [the roadmap](ROADMAP.md#adding-a-tool).
+This is the contract for the in-process shell. The host currently ships six tools. Adding another one follows [the roadmap](ROADMAP.md#adding-a-tool).
 
 PEA is one AppKit process. `main.swift` sets `NSApplication` activation policy `.accessory` (menu bar only, no Dock icon), installs `AppDelegate`, and turns `SIGTERM` into `NSApp.terminate(nil)` so a quit from `make install` still runs `applicationWillTerminate`. Tools are types in that process. They are not plugins, bundles, XPC services, or scripts.
 
@@ -16,9 +16,10 @@ The host's tool list is exactly this, in this order:
 2. Windows
 3. Text Actions
 4. Dictation
-5. Mouse
+5. Caffeine
+6. Mouse
 
-Clipboard is history, the paste stack, secret filtering, and iCloud sync. Windows is the Magnet-style mover. Text Actions is the PopClip-shaped tool: a bar of actions for the selected text. Its behavior is in [docs/specs/text-actions.md](specs/text-actions.md). Dictation is hold-to-talk speech to text; its behavior is in [docs/specs/dictation.md](specs/dictation.md). Mouse turns the extra mouse buttons into keystrokes. Its behavior is in [docs/specs/mouse.md](specs/mouse.md).
+Clipboard is history, the paste stack, secret filtering, and iCloud sync. Windows is the Magnet-style mover. Text Actions is the PopClip-shaped tool: a bar of actions for the selected text. Its behavior is in [docs/specs/text-actions.md](specs/text-actions.md). Dictation is hold-to-talk speech to text; its behavior is in [docs/specs/dictation.md](specs/dictation.md). Caffeine keeps the Mac awake for a timer; its behavior is in [docs/specs/caffeine.md](specs/caffeine.md). Mouse turns the extra mouse buttons into keystrokes. Its behavior is in [docs/specs/mouse.md](specs/mouse.md).
 
 ## `PEATool`
 
@@ -43,7 +44,7 @@ protocol PEATool: AnyObject {
 }
 ```
 
-Nothing else goes on the protocol. Startup, quit, remote notifications, and the status-item text are clipboard work. The host calls them on the concrete `ClipboardTool`, not through `PEATool`. The other lifecycle calls are `TextActionTool.start()`, `DictationTool.start()`, `DictationTool.prepareForTermination()` and `MouseTool.start()`, also on the concrete types.
+Nothing else goes on the protocol. Startup, quit, remote notifications, and the status-item text are clipboard work, plus a Caffeine suffix the delegate appends. The host calls them on the concrete types, not through `PEATool`. The other lifecycle calls are `WindowTool.start()`, `TextActionTool.start()`, `DictationTool.start()`, `DictationTool.prepareForTermination()`, `CaffeineTool.start()`, `CaffeineTool.prepareForTermination()`, and `MouseTool.start()`.
 
 | Tool | Type | `title` | `settingsSymbol` | `statusMenuTitle` |
 |---|---|---|---|---|
@@ -51,9 +52,10 @@ Nothing else goes on the protocol. Startup, quit, remote notifications, and the 
 | Windows | `WindowTool` | `Windows` | `rectangle.split.2x1` | `Move Window` |
 | Text Actions | `TextActionTool` | `Text Actions` | `character.cursor.ibeam` | `Text Actions` |
 | Dictation | `DictationTool` | `Dictation` | `mic` | `Dictation` |
+| Caffeine | `CaffeineTool` | `Caffeine` | `cup.and.saucer` | `Keep Awake`, or `Keep Awake · 42m` while a session is on |
 | Mouse | `MouseTool` | `Mouse` | `computermouse` | `Mouse` |
 
-All five are `@MainActor final class …: NSObject, PEATool`, so they can be `NSMenuItem` targets. They live in the app target, not in `PEACore`.
+All six are `@MainActor final class …: NSObject, PEATool`, so they can be `NSMenuItem` targets. They live in the app target, not in `PEACore`. `statusMenuTitle` is a computed property for Caffeine, so the submenu title is current when the menu opens.
 
 ## `PEAHost`
 
@@ -66,8 +68,9 @@ let clipboard: ClipboardTool
 let windows: WindowTool
 let textActions: TextActionTool
 let dictation: DictationTool
+let caffeine: CaffeineTool
 let mouse: MouseTool
-let tools: [any PEATool]   // [clipboard, windows, textActions, dictation, mouse]
+let tools: [any PEATool]   // [clipboard, windows, textActions, dictation, caffeine, mouse]
 let hotKeys = HotKeyCenter()
 ```
 
@@ -77,13 +80,13 @@ let hotKeys = HotKeyCenter()
 
 What the host does:
 
-- `start()` calls `clipboard.start()`, then `textActions.start()` (which starts the mouse-selection watcher while `textActionsShowOnSelect` is on), then `dictation.start()` (which loads the speech model when macOS already has it), then `mouse.start()` (which installs the button tap while `mouseButtonsEnabled` is on), then `bindHotKeys()`, then starts observing preferences.
-- `prepareForTermination()` calls `dictation.prepareForTermination()` (cancel a recording), then `clipboard.prepareForTermination()`. Windows has nothing to save.
+- `start()` calls `clipboard.start()`, then `windows.start()` (which starts the window drag watcher while `windowDragSnapEnabled` is on), then `textActions.start()` (which starts the mouse-selection watcher while `textActionsShowOnSelect` is on), then `dictation.start()` (which loads the speech model when macOS already has it), then `caffeine.start()` (which only starts watching the power source; it does not begin a session), then `mouse.start()` (which installs the button tap while `mouseButtonsEnabled` is on), then `bindHotKeys()`, then starts observing preferences.
+- `prepareForTermination()` calls `caffeine.prepareForTermination()` (release the assertion), then `dictation.prepareForTermination()` (cancel a recording), then `clipboard.prepareForTermination()`. Windows has nothing to save.
 - `handleRemoteNotification()` calls `clipboard.handleRemoteNotification()` only.
-- `bindHotKeys()` is the only caller of `hotKeys.unregisterAll()`. If `prefs.isCapturingShortcut` is true, it returns after that. Otherwise it calls `clipboard.installHotKeys(into:)`, then `windows.installHotKeys(into:)`, then `textActions.installHotKeys(into:)`, then `dictation.installHotKeys(into:)`, then `mouse.installHotKeys(into:)`, which registers nothing.
+- `bindHotKeys()` is the only caller of `hotKeys.unregisterAll()`. If `prefs.isCapturingShortcut` is true, it returns after that. Otherwise it calls `clipboard.installHotKeys(into:)`, then `windows.installHotKeys(into:)`, then `textActions.installHotKeys(into:)`, then `dictation.installHotKeys(into:)`, then `caffeine.installHotKeys(into:)`, then `mouse.installHotKeys(into:)`, which registers nothing.
 - `menuNeedsUpdate(_:)` rebuilds the status menu. `AppDelegate` sets the status item's menu delegate to the host.
 
-`HotKeyCenter.unregisterAll()` does not reset `nextID`. `reregisterAll()` installs in sorted id order, so the first `register` after each `unregisterAll` keeps the lower id. Carbon `RegisterEventHotKey` gives the first registration the key. Tools are installed in tool-list order for that reason: on shared keys Clipboard beats Windows, both beat Text Actions, and all three beat Dictation. Tools register only their own keys. `ShortcutField` takes a `reserved` list and beeps at a shortcut another PEA shortcut holds, so the overlap takes effort.
+`HotKeyCenter.unregisterAll()` does not reset `nextID`. `reregisterAll()` installs in sorted id order, so the first `register` after each `unregisterAll` keeps the lower id. Carbon `RegisterEventHotKey` gives the first registration the key. Tools are installed in tool-list order for that reason: on shared keys Clipboard beats Windows, both beat Text Actions, all three beat Dictation, and all four beat Caffeine. Tools register only their own keys. `ShortcutField` takes a `reserved` list and beeps at a shortcut another PEA shortcut holds, so the overlap takes effort.
 
 Rebind on the next main-queue turn after `Preferences.objectWillChange` or `prefs.$isCapturingShortcut`, because `@Published` fires before the new value is stored. `receive(on: RunLoop.main)`, then `bindHotKeys()`. `ShortcutField` in `App/Shortcut.swift` sets `isCapturingShortcut`. While it is true, every global shortcut, including Windows, stays unregistered.
 
@@ -95,7 +98,7 @@ Rebind on the next main-queue turn after `Preferences.objectWillChange` or `pref
 2. A separator.
 3. Every tool whose `statusMenuTitle` is non-nil, in tool-list order. The parent item's title is `statusMenuTitle`, its action is nil, and its submenu is that tool's `menuItems()`.
 4. A separator.
-5. `Settings…` (`keyEquivalent` `","`, target `AppDelegate`) and `Quit PEA` (`keyEquivalent` `"q"`, target `AppDelegate`).
+5. `Settings…` (`keyEquivalent` `","`, target `AppDelegate`), then `Check for Updates…` (or `Update to x.y.z` when a newer GitHub release is ready; no key equivalent; target `AppDelegate.checkOrInstallUpdate`; disabled while a check or install is in progress), then `Quit PEA` (`keyEquivalent` `"q"`, target `AppDelegate`).
 
 The host does not retarget tool items. Separators stay separators.
 
@@ -119,17 +122,19 @@ Windows' `menuItems()`: `WindowShortcut.groups` in order, a separator between gr
 
 Text Actions' `menuItems()`: Show Actions for Selection (`keyEquivalent` from `textActionShortcut` when `textActionShortcutsEnabled`, `""` otherwise, modifier mask always assigned), then two groups after separators: Search the Web, Open Link, Add to Paste Stack; Make UPPERCASE, Make lowercase, Make Title Case. Each waits 0.15 s for the menu to close, then reads the selection. `representedObject` is `TextAction.rawValue`.
 
+Caffeine's `menuItems()`: 15 Minutes, 30 Minutes, 1 Hour, 2 Hours, Custom Duration…, Until I Turn It Off, a separator, then Turn Off. The active length is checked. Turn Off is enabled only while a session is on, and its title includes the time left. The shortcut's key equivalent sits on 1 Hour when nothing is running and on Turn Off when a session is on. It is `""` when `caffeineShortcutsEnabled` is false. The modifier mask is always assigned. Picking a duration replaces the session. The shortcut starts 1 hour, or ends the session.
+
 Mouse's `menuItems()`: one item, Remap Mouse Buttons, with a checkmark that follows `mouseButtonsEnabled`. Choosing it toggles that preference.
 
 ## Status item
 
-The status item is the SF Symbol `paperclip`, accessibility description `PEA`, `imagePosition` `.imageLeading`. A generic template icon is not a substitute: the button title is the paste-stack count (`" \(count)"` when the stack is non-empty, otherwise `""`).
+The status item is the SF Symbol `paperclip`, accessibility description `PEA`, `imagePosition` `.imageLeading`. A generic template icon is not a substitute: the button title is the paste-stack count (`" \(count)"` when the stack is non-empty, otherwise `""`). While Caffeine is on, `AppDelegate` appends the suffix from `CaffeineTool.menuBarSuffix()` (`42m`, `1h 5m`, `< 1m`, or `On`) with `WakeLabel.statusItemTitle`, so a stack of 3 reads ` 3 · 42m`. The symbol stays the paperclip.
 
-`ClipboardTool.statusAppearance()` returns the title, the tooltip, and `appearsDisabled`. Tooltip text is `"Next: \(next.preview(maxLength: 80))"` or `"Nothing waiting to paste"`. `appearsDisabled` follows `recordingPaused`. The symbol is shell policy, not a `PEATool` property. `AppDelegate` applies the appearance to the button. `ClipboardTool.onStatusChange` fires when `HistoryModel.$history`, `pasteOrder`, or `recordingPaused` changes. `AppDelegate` sets that callback before `host.start()`.
+`ClipboardTool.statusAppearance()` returns the title, the tooltip, and `appearsDisabled`. Tooltip text is `"Next: \(next.preview(maxLength: 80))"` or `"Nothing waiting to paste"`. `appearsDisabled` follows `recordingPaused`. The symbol is shell policy, not a `PEATool` property. `AppDelegate` applies the appearance to the button. `ClipboardTool.onStatusChange` fires when `HistoryModel.$history`, `pasteOrder`, or `recordingPaused` changes. `CaffeineTool.onStatusChange` fires when a session starts, ends, or its minute tick updates the suffix. `AppDelegate` sets both callbacks before `host.start()`.
 
 ## Lifecycle
 
-`AppDelegate.applicationDidFinishLaunching`: create the status item, wire `onStatusChange`, call `host.start()`, then `NSApp.registerForRemoteNotifications()`. Registration is on the delegate because it is an `NSApp` call.
+`AppDelegate.applicationDidFinishLaunching`: create the status item, wire `onStatusChange`, call `host.start()`, then `Updater.shared.checkOnLaunch()` when `checkForUpdates` is on, then `NSApp.registerForRemoteNotifications()`. Registration is on the delegate because it is an `NSApp` call. The update check asks `https://api.github.com/repos/Abeansits/PEA/releases/latest` and does not block launch.
 
 `ClipboardTool.start()`:
 
@@ -140,7 +145,7 @@ The status item is the SF Symbol `paperclip`, accessibility description `PEA`, `
 - If `!Paster.canPostEvents && !prefs.didPromptForAccessibility`, set the flag and call `Paster.requestAccess()`.
 - Observe `syncEnabled`, `historyLimit` (drop-first, deduped, 500 ms debounce, `setCapacity`), `forgetAfterDays` (purge on the next turn), `recordingPaused`, and `pasteOrder`.
 
-`applicationWillTerminate` calls `host.prepareForTermination()`, which calls `model.saveNow()` and then `sync.saveMetadataNow()`, in that order.
+`applicationWillTerminate` calls `host.prepareForTermination()`, which releases the Caffeine assertion, cancels dictation, then calls `model.saveNow()` and `sync.saveMetadataNow()`, in that order.
 
 `application(_:didReceiveRemoteNotification:)` calls `host.handleRemoteNotification()`, which calls `CloudSync.syncNow()`. `syncNow()` already no-ops when the engine is nil.
 
@@ -158,7 +163,7 @@ enum SettingsWindow {
 
 It is an `NSTabViewController` with `tabStyle` `.toolbar`, `styleMask` `[.titled, .closable]`, `toolbarStyle` `.preference`, `isReleasedWhenClosed` false, centered. Each tab is an `NSHostingController` with `sizingOptions` `.preferredContentSize`, the tool's `title`, and `NSImage(systemSymbolName: tool.settingsSymbol)`.
 
-Tab order is `tools`, then General. General is not a `PEATool`. Its symbol is `gearshape`, its label is `General`, and its view is `GeneralSettingsView` in `App/Shell/GeneralSettingsView.swift` (launch at login via `SMAppService.mainApp`, and the About block that reads `CFBundleShortVersionString`).
+Tab order is `tools`, then General. General is not a `PEATool`. Its symbol is `gearshape`, its label is `General`, and its view is `GeneralSettingsView` in `App/Shell/GeneralSettingsView.swift` (launch at login via `SMAppService.mainApp`, the update check, and the About block that reads `CFBundleShortVersionString`).
 
 `AppDelegate` holds the `NSWindow?` and builds it lazily with `SettingsWindow.make(tools: host.tools)`. It does not construct a clipboard or windows view itself.
 
@@ -176,15 +181,19 @@ Its footer says the menu bar's history and paste items work with the shortcuts o
 
 ## Preferences
 
-`App/Preferences.swift` is the only `ObservableObject` and the only `UserDefaults` facade. Tools add keys there. Do not split defaults across files, and do not give a tool its own `UserDefaults` suite.
+`App/Preferences.swift` is the only `UserDefaults` facade. `Updater` is the other `ObservableObject`; its check progress is not saved. Tools add keys on `Preferences`. Do not split defaults across files, and do not give a tool its own `UserDefaults` suite.
 
 Text Actions adds `textActionsShowOnSelect` (default `true`: show the bar after a mouse selection or a second click on the cursor), `textActionsSwitchOnApps` (default `true`: turn on Accessibility in Chromium browsers and Electron apps), `textActionShortcutsEnabled` (default `true`, parallel to the other two switches), `textActionShortcut` (an `AppShortcut` stored as JSON like the clipboard shortcuts, default `.textActions` = ⌃⌥A), and `searchEngine` (a `SearchEngine` raw value, default `duckDuckGo`).
 
 Dictation adds `dictationShortcutsEnabled` (default `true`), `dictationShortcut` (default `.dictation` = ⌃⌥S), `dictationHoldKey` (a `HoldKey?` stored as its raw value, default none: a modifier held alone replaces the shortcut), `dictationRemovesFillers` (default `true`), `dictationModelCleanup` (default `false`: the Apple Intelligence pass), `dictationAddsSpace` (default `true`), and `dictationVocabulary` (`[VocabularyEntry]` stored as JSON, default empty).
 
+Caffeine adds `caffeineShortcutsEnabled` (default `true`), `caffeineShortcut` (default `.caffeine` = ⌃⌥W), `caffeineKeepsScreenOn` (default `true`), `caffeineStopsOnLowBattery` (default `false`; the threshold is 20%, in `PowerGuard`), and `caffeineStopsOnUnplug` (default `false`). The shortcut switch does not end a session.
+
+`checkForUpdates` (default `true`) is General's "Check for updates on launch" switch. It is not a shortcut switch. The install itself lives in `App/Updater.swift`: it downloads `PEA-<version>.zip`, runs `codesign -v`, and replaces the running app only when the new certificate chain matches. A copy under `DerivedData` or `build`, or a folder that is not writable, opens the release page instead. Quit still goes through `NSApp.terminate`, so history is saved before the swap.
+
 Mouse adds `mouseButtonsEnabled` (default `true`: install the button tap) and `mouseMiddleButtonAction`, `mouseBackButtonAction`, `mouseForwardButtonAction` (`MouseButtonAction` raw values, defaulting to each `MouseButton.defaultAction`).
 
-Every tool with shortcuts has its own shortcut switch: `clipboardShortcutsEnabled`, `windowShortcutsEnabled`, `textActionShortcutsEnabled`, and `dictationShortcutsEnabled`. Mouse has no shortcuts; `mouseButtonsEnabled` is its on switch and follows the same pattern. Each is a `@Published` bool whose `didSet` writes it, registered with a default of `true` and read in `init` with `defaults.bool(forKey:)`. A new key follows the same pattern, so a settings domain that predates it gets the default. Do not rename existing keys; that would reset them. Pause recording (`recordingPaused`) is not a shortcut switch.
+Every tool with shortcuts has its own shortcut switch: `clipboardShortcutsEnabled`, `windowShortcutsEnabled`, `textActionShortcutsEnabled`, `dictationShortcutsEnabled`, and `caffeineShortcutsEnabled`. Mouse has no shortcuts; `mouseButtonsEnabled` is its on switch and follows the same pattern. Each is a `@Published` bool whose `didSet` writes it, registered with a default of `true` and read in `init` with `defaults.bool(forKey:)`. A new key follows the same pattern, so a settings domain that predates it gets the default. Do not rename existing keys; that would reset them. Pause recording (`recordingPaused`) is not a shortcut switch.
 
 ## Hot keys per tool
 
@@ -199,6 +208,8 @@ Every tool with shortcuts has its own shortcut switch: `clipboardShortcutsEnable
 `TextActionTool.installHotKeys` returns immediately when `textActionShortcutsEnabled` is false. Otherwise it registers `textActionShortcut`, which toggles the action bar.
 
 `DictationTool.installHotKeys` keeps a weak reference to the center, then takes Escape again if a recording is running (the host has just unregistered it). It returns there when `dictationShortcutsEnabled` is false. Otherwise it registers `dictationShortcut` with a press and a release callback. When `dictationHoldKey` is set it registers nothing with the center: it starts its own `HoldKeyMonitor` instead, and stops it when the key or the switch is off. The monitor is not a hot key, so `unregisterAll()` doesn't touch it.
+
+`CaffeineTool.installHotKeys` returns immediately when `caffeineShortcutsEnabled` is false. Otherwise it registers `caffeineShortcut`, which starts a 1 hour session or ends the current one.
 
 `HotKeyCenter` has two additions for Dictation. `register(_:modifiers:onPress:onRelease:)` also handles `kEventHotKeyReleased`. `registerTemporary` returns a token and `unregister(_:)` takes it back; Dictation holds Escape that way, only while it records. `unregisterAll()` drops temporary shortcuts too. A tool must not use `registerTemporary` for a shortcut it keeps.
 
@@ -233,7 +244,7 @@ protocol ClipboardAccess: AnyObject {
 
 `ClipboardTool` owns `HistoryModel`, `CloudSync`, `PasteboardMonitor`, `StackPanelController`, and every paste path (`handleCopy`, `pasteAndPop`, `pick`). Those types live in `App/Clipboard/`. History is stored in `HistoryModel.supportDirectory`, `~/Library/Application Support/PEA`.
 
-`WindowTool` owns `WindowManager` and the menu actions. `WindowManager`, `WindowShortcuts`, and `WindowSettingsView` are in `App/Windows/`.
+`WindowTool` owns `WindowManager`, `WindowDragSnapper`, and the menu actions. `WindowManager`, `WindowDragSnapper`, `WindowShortcuts`, and `WindowSettingsView` are in `App/Windows/`. `windowDragSnapEnabled` is a feature switch like `textActionsShowOnSelect`, not a shortcut switch: off removes the drag monitor.
 
 ## Two-line history list preview
 
@@ -263,7 +274,7 @@ protocol ClipboardAccess: AnyObject {
 
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` live in `project.yml`. `Config/Info.plist` reads `$(MARKETING_VERSION)` and `$(CURRENT_PROJECT_VERSION)`. Do not hard-code them there.
 
-1.4.0 added Mouse. 1.3.0 added Dictation. 1.2.0 added Text Actions. 1.1.0 added the tool shell and the clipboard shortcut switch. `project.yml` `sources` is the whole `App` directory, so a new folder under `App/` needs no source entry. There is one app target. Do not add another.
+1.5.0 added Mouse. 1.4.0 added Caffeine. 1.3.0 added Dictation. 1.2.0 added Text Actions. 1.1.0 added the tool shell and the clipboard shortcut switch. `project.yml` `sources` is the whole `App` directory, so a new folder under `App/` needs no source entry. There is one app target. Do not add another.
 
 ## CI and local proof
 
@@ -317,8 +328,12 @@ When a tool's shortcuts, settings, or behavior change, update its README section
 - `App/Dictation/Deadline.swift`
 - `App/Dictation/DictationHUD.swift`
 - `App/Dictation/DictationSettingsView.swift`
+- `App/Caffeine/CaffeineTool.swift`
+- `App/Caffeine/WakeAssertion.swift`
+- `App/Caffeine/PowerMonitor.swift`
+- `App/Caffeine/CaffeineSettingsView.swift`
 - `App/Mouse/MouseTool.swift`
 - `App/Mouse/MouseButtonTap.swift`
 - `App/Mouse/MouseSettingsView.swift`
 
-These are at `App/`. They are shell services, not tools: `HotKeys.swift`, `Shortcut.swift`, `Preferences.swift`, `Log.swift`, `main.swift`, `AppDelegate.swift`.
+These are at `App/`. They are shell services, not tools: `HotKeys.swift`, `Shortcut.swift`, `Preferences.swift`, `Log.swift`, `Updater.swift`, `main.swift`, `AppDelegate.swift`.

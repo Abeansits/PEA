@@ -6,7 +6,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 
 - **macOS only.** AppKit and SwiftUI, public APIs, no third-party packages.
 - **One app.** One menu bar icon, one Settings window with a tab per tool.
-- **Off means off.** A tool that's switched off registers no shortcuts. Its menu items still run. Clipboard's shortcut switch is separate from Pause recording. Mouse has no shortcuts; its switch removes the button tap.
+- **Off means off.** A tool that's switched off registers no shortcuts. Its menu items still run. Clipboard's shortcut switch is separate from Pause recording. Caffeine's shortcut switch does not end a session. Mouse has no shortcuts; its switch removes the button tap.
 - **Private.** Nothing leaves the Mac except your own iCloud sync. No analytics. Models that run on the Mac (Apple's speech and language models) are fine; macOS downloads them from Apple.
 - **Tested core.** Logic that doesn't need the OS goes in `PEACore` with unit tests; `App/<Tool>/` holds the OS glue.
 
@@ -15,10 +15,11 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 | # | Tool | Replaces | Status |
 |---|---|---|---|
 | 1 | Clipboard | — | Shipped |
-| 2 | Windows | Magnet | Shipped. [Spec](specs/windows.md) |
+| 2 | Windows | Magnet | Shipped, drag to snap included. [Spec](specs/windows.md) |
 | 3 | Text actions | PopClip | Shipped. [Spec](specs/text-actions.md) |
 | 4 | Dictation | Wispr Flow, MacParakeet | Built and tried on one Mac; the full test plan is not done. [Spec](specs/dictation.md) |
-| 5 | Mouse | Logi Options+, SensibleSideButtons | Built, testing. [Spec](specs/mouse.md) |
+| 5 | Caffeine | Amphetamine | v1 built. Timer, screen on or off, 20% battery, unplug. [Spec](specs/caffeine.md) |
+| 6 | Mouse | Logi Options+, SensibleSideButtons | Built, testing. [Spec](specs/mouse.md) |
 
 ### 1. Clipboard
 
@@ -27,7 +28,8 @@ History, paste stack, secret filtering, iCloud sync. See the [README](../README.
 Next, in order:
 
 1. **Sync without CloudKit.** CloudKit needs a paid Apple Developer membership. An optional encrypted copy of the history file in a folder you pick (iCloud Drive or any synced folder) would cover a free account.
-2. **Pin a few clips** so the history limit and "forget after" can't drop them.
+
+Shipped since: **pinned clips** (⌘P in history). They're listed first, don't count toward the history limit, aren't forgotten, survive Clear History, and sync.
 
 Left out on purpose: Universal Clipboard recording, image and file history, snippet expansion, any sync server that isn't yours.
 
@@ -36,7 +38,7 @@ Left out on purpose: Universal Clipboard recording, image and file history, snip
 Snap the focused window to halves, quarters, thirds or full screen from the keyboard. [Spec](specs/windows.md).
 
 - **v1 (shipped):** Magnet's default shortcuts, a Move Window menu, Restore, move to next/previous display.
-- **v2:** drag a window to a screen edge to snap it, with a preview; rebind each shortcut.
+- **v2 (in progress):** drag a window to a screen edge or corner to snap it, with a preview (shipped). Next: rebind each shortcut.
 
 ### 3. Text actions
 
@@ -57,7 +59,14 @@ Hold a shortcut, talk, let go, and the text is typed where the cursor is. [Spec]
 
 Left out on purpose: sending audio or text to a server, rewriting what was said, a history of dictations.
 
-### 5. Mouse
+### 5. Caffeine
+
+Keep the Mac awake for a timer, from the menu bar. [Spec](specs/caffeine.md).
+
+- **v1 (built):** 15 minutes, 30 minutes, 1 hour, 2 hours, a custom length, or until you turn it off. ⌃⌥W toggles a 1 hour session. The time left sits on the paperclip, after the paste-stack count. "Keep the screen on" is the default. Optional stops: at 20% battery, and when the adapter unplugs (only the AC-to-battery transition). Quitting ends the session. It does not resume at launch.
+- **Left out on purpose:** triggers, Drive Alive, AppleScript, closed-lid mode, a second menu bar icon.
+
+### 6. Mouse
 
 Make the side buttons work in every app, with no vendor software. [Spec](specs/mouse.md).
 

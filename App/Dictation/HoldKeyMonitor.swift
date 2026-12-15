@@ -8,6 +8,11 @@ import PEACore
 @MainActor
 final class HoldKeyMonitor {
     private var tokens: [Any] = []
+    private var loggedMissingMonitor = false
+
+    /// The global monitor is what hears the key in other apps. Nil until
+    /// this process is allowed to; the local monitor still covers PEA's windows.
+    private(set) var isGlobalInstalled = false
 
     /// `handle` gets the key that changed and the modifier flags after it.
     func start(_ handle: @escaping (_ keyCode: UInt16, _ flags: UInt) -> Void) {
@@ -20,12 +25,19 @@ final class HoldKeyMonitor {
             MainActor.assumeIsolated { handle(event.keyCode, event.modifierFlags.rawValue) }
             return event
         }
+        isGlobalInstalled = global != nil
+        if global == nil, !loggedMissingMonitor {
+            loggedMissingMonitor = true
+            Log.dictation.error("No global modifier monitor. A hold key works in PEA's windows only, until the monitor can be installed.")
+        }
+        if global != nil { loggedMissingMonitor = false }
         tokens = [global, local].compactMap { $0 }
     }
 
     func stop() {
         tokens.forEach(NSEvent.removeMonitor)
         tokens = []
+        isGlobalInstalled = false
     }
 
     /// How many keys that aren't modifiers have gone down since login. It
