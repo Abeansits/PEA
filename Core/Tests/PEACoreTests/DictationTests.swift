@@ -107,6 +107,46 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(tracker.modifiersChanged(keyCode: 57, flags: 0), .released)
     }
 
+    // MARK: Hold key poll
+
+    func testAPollThatNeverSeesTheKeyDoesNotEndTheHold() {
+        var poll = HoldKeyPoll()
+        poll.pressed()
+        for _ in 0..<20 { XCTAssertNil(poll.read(isDown: false)) }
+    }
+
+    func testAPollThatSawTheKeyReportsItComingUp() {
+        var poll = HoldKeyPoll()
+        poll.pressed()
+        XCTAssertNil(poll.read(isDown: true))
+        XCTAssertNil(poll.read(isDown: false))
+        XCTAssertNil(poll.read(isDown: false))
+        XCTAssertEqual(poll.read(isDown: false), .up)
+        XCTAssertNil(poll.read(isDown: false))
+    }
+
+    func testAPollNoticesAPressTheEventsMissed() {
+        var poll = HoldKeyPoll()
+        XCTAssertEqual(poll.read(isDown: true), .down)
+        // The tool passes the press back in.
+        poll.pressed()
+        XCTAssertNil(poll.read(isDown: true))
+        XCTAssertNil(poll.read(isDown: false))
+        XCTAssertNil(poll.read(isDown: true))
+        XCTAssertNil(poll.read(isDown: false))
+        XCTAssertNil(poll.read(isDown: false))
+        XCTAssertEqual(poll.read(isDown: false), .up)
+    }
+
+    func testAnEarlierPressDoesNotVouchForTheNext() {
+        var poll = HoldKeyPoll()
+        poll.pressed()
+        _ = poll.read(isDown: true)
+        poll.released()
+        poll.pressed()
+        for _ in 0..<20 { XCTAssertNil(poll.read(isDown: false)) }
+    }
+
     // MARK: Flow
 
     func testHoldingRecordsAndReleasingInserts() {
