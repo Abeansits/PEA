@@ -195,7 +195,7 @@ Adrenaline adds `adrenalineShortcutsEnabled` (default `true`), `adrenalineShortc
 
 Mouse adds `mouseButtonsEnabled` (default `true`: install the button tap) and `mouseMiddleButtonAction`, `mouseBackButtonAction`, `mouseForwardButtonAction` (`MouseButtonAction` raw values, defaulting to each `MouseButton.defaultAction`).
 
-Every tool with shortcuts has its own shortcut switch: `clipboardShortcutsEnabled`, `windowShortcutsEnabled`, `textActionShortcutsEnabled`, `dictationShortcutsEnabled`, and `adrenalineShortcutsEnabled`. Mouse has no shortcuts; `mouseButtonsEnabled` is its on switch and follows the same pattern. Each is a `@Published` bool whose `didSet` writes it, registered with a default of `true` and read in `init` with `defaults.bool(forKey:)`. A new key follows the same pattern, so a settings domain that predates it gets the default. Do not rename existing keys; that would reset them. Five Adrenaline keys are stored under their first name for that reason: `caffeineShortcutsEnabled`, `caffeineShortcut`, `caffeineKeepsScreenOn`, `caffeineStopsOnLowBattery`, and `caffeineStopsOnUnplug`. Pause recording (`recordingPaused`) is not a shortcut switch.
+Every tool with shortcuts has its own shortcut switch: `clipboardShortcutsEnabled`, `windowShortcutsEnabled`, `textActionShortcutsEnabled`, `dictationShortcutsEnabled`, and `adrenalineShortcutsEnabled`. Mouse has no shortcuts; `mouseButtonsEnabled` is its on switch and follows the same pattern. Each is a `@Published` bool whose `didSet` writes it, registered with a default of `true` and read in `init` with `defaults.bool(forKey:)`. A new key follows the same pattern, so a settings domain that predates it gets the default. Do not rename existing keys; that would reset them. Pause recording (`recordingPaused`) is not a shortcut switch.
 
 ## Hot keys per tool
 
@@ -276,7 +276,7 @@ protocol ClipboardAccess: AnyObject {
 
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` live in `project.yml`. `Config/Info.plist` reads `$(MARKETING_VERSION)` and `$(CURRENT_PROJECT_VERSION)`. Do not hard-code them there.
 
-1.5.0 added Mouse. 1.4.0 added Adrenaline (then called Caffeine). 1.3.0 added Dictation. 1.2.0 added Text Actions. 1.1.0 added the tool shell and the clipboard shortcut switch. `project.yml` `sources` is the whole `App` directory, so a new folder under `App/` needs no source entry. There is one app target. Do not add another.
+1.5.0 added Mouse. 1.4.0 added Adrenaline. 1.3.0 added Dictation. 1.2.0 added Text Actions. 1.1.0 added the tool shell and the clipboard shortcut switch. `project.yml` `sources` is the whole `App` directory, so a new folder under `App/` needs no source entry. There is one app target. Do not add another.
 
 ## CI and local proof
 
