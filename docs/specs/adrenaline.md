@@ -1,7 +1,5 @@
 # Adrenaline: a small keep-awake
 
-First called Caffeine. The code, the saved settings and this file keep that name.
-
 Status: v1 built. The session clock and the power-stop rules are unit-tested. The assertion itself has to be tried on a Mac.
 
 ## Goal
@@ -39,11 +37,11 @@ None. No Accessibility prompt, no extra entitlement. PEA is not sandboxed.
 
 | File | Job |
 |---|---|
-| `Core/Sources/PEACore/Caffeine.swift` | Session clock, labels, battery percent, and the stop rules. Tested in `CaffeineTests.swift`. No IOKit. |
-| `App/Caffeine/WakeAssertion.swift` | `IOPMAssertionCreateWithName`. Screen on uses `kIOPMAssertionTypePreventUserIdleDisplaySleep`. Screen off uses `kIOPMAssertionTypePreventUserIdleSystemSleep`. A timed session sets `kIOPMAssertionTimeoutKey` so the kernel releases it if PEA hangs. |
-| `App/Caffeine/PowerMonitor.swift` | `IOPSCopyPowerSourcesInfo` and `IOPSNotificationCreateRunLoopSource`. |
-| `App/Caffeine/CaffeineTool.swift` | Menu, shortcut, timers, quit. |
-| `App/Caffeine/CaffeineSettingsView.swift` | The Adrenaline tab. |
+| `Core/Sources/PEACore/Adrenaline.swift` | Session clock, labels, battery percent, and the stop rules. Tested in `AdrenalineTests.swift`. No IOKit. |
+| `App/Adrenaline/WakeAssertion.swift` | `IOPMAssertionCreateWithName`. Screen on uses `kIOPMAssertionTypePreventUserIdleDisplaySleep`. Screen off uses `kIOPMAssertionTypePreventUserIdleSystemSleep`. A timed session sets `kIOPMAssertionTimeoutKey` so the kernel releases it if PEA hangs. |
+| `App/Adrenaline/PowerMonitor.swift` | `IOPSCopyPowerSourcesInfo` and `IOPSNotificationCreateRunLoopSource`. |
+| `App/Adrenaline/AdrenalineTool.swift` | Menu, shortcut, timers, quit. |
+| `App/Adrenaline/AdrenalineSettingsView.swift` | The Adrenaline tab. |
 
 The tool is fifth in the host list: tab and menu order follow Clipboard, Windows, Text Actions, Dictation. Quit releases the assertion before the other tools finish.
 

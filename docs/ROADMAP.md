@@ -18,7 +18,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 | 2 | Windows | Magnet | Shipped, drag to snap included. [Spec](specs/windows.md) |
 | 3 | Text actions | PopClip | Shipped. [Spec](specs/text-actions.md) |
 | 4 | Dictation | Wispr Flow, MacParakeet | Built and tried on one Mac; the full test plan is not done. [Spec](specs/dictation.md) |
-| 5 | Adrenaline | Amphetamine | v1 built. Timer, screen on or off, 20% battery, unplug. [Spec](specs/caffeine.md) |
+| 5 | Adrenaline | Amphetamine | v1 built. Timer, screen on or off, 20% battery, unplug. [Spec](specs/adrenaline.md) |
 | 6 | Mouse | Logi Options+, SensibleSideButtons | Built, testing. [Spec](specs/mouse.md) |
 
 ### 1. Clipboard
@@ -61,7 +61,7 @@ Left out on purpose: sending audio or text to a server, rewriting what was said,
 
 ### 5. Adrenaline
 
-Keep the Mac awake for a timer, from the menu bar. [Spec](specs/caffeine.md).
+Keep the Mac awake for a timer, from the menu bar. [Spec](specs/adrenaline.md).
 
 - **v1 (built):** 15 minutes, 30 minutes, 1 hour, 2 hours, a custom length, or until you turn it off. ⌃⌥W toggles a 1 hour session. The time left sits on the paperclip, after the paste-stack count. "Keep the screen on" is the default. Optional stops: at 20% battery, and when the adapter unplugs (only the AC-to-battery transition). Quitting ends the session. It does not resume at launch.
 - **Left out on purpose:** triggers, Drive Alive, AppleScript, closed-lid mode, a second menu bar icon.

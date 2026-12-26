@@ -91,7 +91,7 @@ Settings → Dictation changes the shortcut, switches the cleanup steps, holds t
 
 The paperclip keeps the paste-stack count and adds the time left (`42m`, or `On` when the session has no end). "Keep the screen on" is the default. Turn it off and the display can sleep while the Mac stays awake. Settings can also end a session at 20% battery, or when the power adapter unplugs. Unplug only counts when a session is already running and power goes from the adapter to the battery. Quitting PEA ends the session, and opening it again does not bring the session back.
 
-No extra permission. The full behavior is in the [spec](docs/specs/caffeine.md).
+No extra permission. The full behavior is in the [spec](docs/specs/adrenaline.md).
 
 ## Mouse
 
@@ -189,7 +189,7 @@ App/Clipboard/  pasteboard monitor, paste injection, history panel, CloudKit syn
 App/Windows/    Accessibility window mover, window shortcuts, Windows settings tab
 App/TextActions/ selection watcher and reader, action bar, Text Actions settings tab
 App/Dictation/  microphone capture, speech engine, cleanup model, panel, Dictation settings tab
-App/Caffeine/   keep-awake assertion, power-source monitor, Adrenaline settings tab
+App/Adrenaline/ keep-awake assertion, power-source monitor, Adrenaline settings tab
 App/Mouse/      mouse button tap, Mouse settings tab
 Config/         Info.plist, entitlements, signing xcconfig
 docs/           roadmap, architecture, and per-tool specs

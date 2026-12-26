@@ -22,7 +22,7 @@ final class WakeAssertion {
             &created
         )
         guard result == kIOReturnSuccess, created != 0 else {
-            Log.caffeine.error("Could not start the power assertion: \(result)")
+            Log.adrenaline.error("Could not start the power assertion: \(result)")
             return false
         }
         id = created

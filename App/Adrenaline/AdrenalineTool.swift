@@ -3,10 +3,8 @@ import Combine
 import PEACore
 import SwiftUI
 
-/// Shown as "Adrenaline". The code and the saved settings keep the first name,
-/// Caffeine, because renaming the keys would reset them.
 @MainActor
-final class CaffeineTool: NSObject, PEATool {
+final class AdrenalineTool: NSObject, PEATool {
     let title = "Adrenaline"
     let settingsSymbol = "cup.and.saucer"
 
@@ -55,12 +53,12 @@ final class CaffeineTool: NSObject, PEATool {
     }
 
     func settingsView() -> AnyView {
-        AnyView(CaffeineSettingsView(prefs: prefs))
+        AnyView(AdrenalineSettingsView(prefs: prefs))
     }
 
     func installHotKeys(into center: HotKeyCenter) {
-        guard prefs.caffeineShortcutsEnabled else { return }
-        center.register(prefs.caffeineShortcut.character, modifiers: prefs.caffeineShortcut.carbonModifiers) { [weak self] in
+        guard prefs.adrenalineShortcutsEnabled else { return }
+        center.register(prefs.adrenalineShortcut.character, modifiers: prefs.adrenalineShortcut.carbonModifiers) { [weak self] in
             self?.toggle()
         }
     }
@@ -76,9 +74,9 @@ final class CaffeineTool: NSObject, PEATool {
         let off = NSMenuItem(
             title: turnOffTitle(),
             action: #selector(turnOff),
-            keyEquivalent: active && prefs.caffeineShortcutsEnabled ? prefs.caffeineShortcut.key : ""
+            keyEquivalent: active && prefs.adrenalineShortcutsEnabled ? prefs.adrenalineShortcut.key : ""
         )
-        off.keyEquivalentModifierMask = prefs.caffeineShortcut.modifierFlags
+        off.keyEquivalentModifierMask = prefs.adrenalineShortcut.modifierFlags
         off.target = self
         off.isEnabled = active
         items.append(off)
@@ -94,9 +92,9 @@ final class CaffeineTool: NSObject, PEATool {
         let item = NSMenuItem(
             title: title,
             action: action,
-            keyEquivalent: key && prefs.caffeineShortcutsEnabled ? prefs.caffeineShortcut.key : ""
+            keyEquivalent: key && prefs.adrenalineShortcutsEnabled ? prefs.adrenalineShortcut.key : ""
         )
-        item.keyEquivalentModifierMask = prefs.caffeineShortcut.modifierFlags
+        item.keyEquivalentModifierMask = prefs.adrenalineShortcut.modifierFlags
         item.target = self
         if let length {
             item.representedObject = length.token
@@ -126,7 +124,7 @@ final class CaffeineTool: NSObject, PEATool {
         if session?.isActive(at: Date()) == true {
             endSession()
         } else {
-            begin(prefs.caffeineDefaultLength)
+            begin(prefs.adrenalineDefaultLength)
         }
     }
 
@@ -134,15 +132,15 @@ final class CaffeineTool: NSObject, PEATool {
         if PowerGuard.endReason(
             previous: nil,
             current: latestPower,
-            stopOnLowBattery: prefs.caffeineStopsOnLowBattery,
-            stopOnUnplug: prefs.caffeineStopsOnUnplug
+            stopOnLowBattery: prefs.adrenalineStopsOnLowBattery,
+            stopOnUnplug: prefs.adrenalineStopsOnUnplug
         ) != nil {
             NSSound.beep()
             return
         }
         endTimer?.invalidate()
         tickTimer?.invalidate()
-        session = WakeSession(startedAt: Date(), length: length, keepsScreenOn: prefs.caffeineKeepsScreenOn)
+        session = WakeSession(startedAt: Date(), length: length, keepsScreenOn: prefs.adrenalineKeepsScreenOn)
         guard holdAssertion() else {
             session = nil
             NSSound.beep()
@@ -169,7 +167,7 @@ final class CaffeineTool: NSObject, PEATool {
             keepsScreenOn: session.keepsScreenOn,
             timeout: session.assertionTimeout(at: Date())
         )
-        if !held { Log.caffeine.error("Session did not start") }
+        if !held { Log.adrenaline.error("Session did not start") }
         return held
     }
 
@@ -198,8 +196,8 @@ final class CaffeineTool: NSObject, PEATool {
         guard PowerGuard.endReason(
             previous: previous,
             current: source,
-            stopOnLowBattery: prefs.caffeineStopsOnLowBattery,
-            stopOnUnplug: prefs.caffeineStopsOnUnplug
+            stopOnLowBattery: prefs.adrenalineStopsOnLowBattery,
+            stopOnUnplug: prefs.adrenalineStopsOnUnplug
         ) != nil else { return }
         endSession()
     }
@@ -208,15 +206,15 @@ final class CaffeineTool: NSObject, PEATool {
     /// that is already under 20%. Turning on unplug does not: there was no transition.
     private func preferencesChanged() {
         guard var session else { return }
-        if session.keepsScreenOn != prefs.caffeineKeepsScreenOn {
-            session.keepsScreenOn = prefs.caffeineKeepsScreenOn
+        if session.keepsScreenOn != prefs.adrenalineKeepsScreenOn {
+            session.keepsScreenOn = prefs.adrenalineKeepsScreenOn
             self.session = session
             if !holdAssertion() { endSession() }
         }
         if PowerGuard.endReason(
             previous: nil,
             current: latestPower,
-            stopOnLowBattery: prefs.caffeineStopsOnLowBattery,
+            stopOnLowBattery: prefs.adrenalineStopsOnLowBattery,
             stopOnUnplug: false
         ) != nil {
             endSession()
@@ -258,7 +256,7 @@ final class CaffeineTool: NSObject, PEATool {
     }
 
     private func isDefault(_ length: WakeLength) -> Bool {
-        length == prefs.caffeineDefaultLength
+        length == prefs.adrenalineDefaultLength
     }
 }
 

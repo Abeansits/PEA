@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 @testable import PEACore
 
-final class CaffeineTests: XCTestCase {
+final class AdrenalineTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_700_000_000)
 
     func testPresets() {

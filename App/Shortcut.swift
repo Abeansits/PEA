@@ -19,7 +19,7 @@ struct AppShortcut: Codable, Equatable {
     /// ⌃⌥S, for "speak": the next free letter beside ⌃⌥A.
     static let dictation = AppShortcut(key: "s", command: false, shift: false, option: true, control: true)
     /// ⌃⌥W, for "wake": a letter the window shortcuts leave free.
-    static let caffeine = AppShortcut(key: "w", command: false, shift: false, option: true, control: true)
+    static let adrenaline = AppShortcut(key: "w", command: false, shift: false, option: true, control: true)
 
     var symbols: String {
         var text = ""
