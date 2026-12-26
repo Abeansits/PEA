@@ -26,7 +26,6 @@ public enum MouseButton: Int, CaseIterable, Sendable {
     }
 }
 
-/// What a remapped button does instead of its click.
 public enum MouseButtonAction: String, CaseIterable, Sendable {
     /// The app gets the click as usual.
     case leaveAlone

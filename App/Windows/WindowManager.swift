@@ -15,7 +15,6 @@ final class WindowManager {
 
     nonisolated static var isTrusted: Bool { AXIsProcessTrusted() }
 
-    /// Shows the system prompt that leads to System Settings.
     nonisolated static func requestAccess() {
         // The value of kAXTrustedCheckOptionPrompt.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
@@ -78,7 +77,6 @@ struct WindowKey: Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(CFHash(element)) }
 }
 
-/// A window of another app.
 struct AXWindow {
     let element: AXUIElement
     let app: AXUIElement

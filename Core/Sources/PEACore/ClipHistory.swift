@@ -153,12 +153,10 @@ public struct ClipHistory: Codable, Equatable, Sendable {
         return nil
     }
 
-    /// Forget what's waiting on the paste stack. History is untouched.
     public mutating func clearStack() {
         stack.removeAll()
     }
 
-    /// Take one item off the stack without deleting it from history.
     public mutating func removeFromStack(_ id: UUID, now: Date = Date()) {
         let before = stack.count
         stack.removeAll { $0 == id }
@@ -216,7 +214,6 @@ public struct ClipHistory: Codable, Equatable, Sendable {
         return delta
     }
 
-    /// Clear History. Pinned items stay unless `keepingPinned` is false.
     @discardableResult
     public mutating func removeAll(keepingPinned: Bool = true) -> SyncDelta {
         delete(Set(items.lazy.filter { !keepingPinned || !$0.isPinned }.map(\.id)))
@@ -319,7 +316,6 @@ public struct ClipHistory: Codable, Equatable, Sendable {
         stack.removeAll { $0 == id }
     }
 
-    /// The cloud zone was wiped: drop everything that came from / went to it.
     public mutating func removeAllSynced() {
         items.removeAll { !$0.isSensitive }
         stack.removeAll { id in !items.contains { $0.id == id } }
@@ -363,7 +359,6 @@ public struct ClipHistory: Codable, Equatable, Sendable {
         items.insert(item, at: index)
     }
 
-    /// Drops the oldest unpinned items past `capacity`. Pinned ones don't count.
     private mutating func evictOverflow() -> SyncDelta {
         guard items.count > capacity else { return SyncDelta() }
         let unpinned = items.lazy.filter { !$0.isPinned }

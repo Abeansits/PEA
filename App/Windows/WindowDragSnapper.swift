@@ -15,7 +15,6 @@ final class WindowDragSnapper {
         case idle
         /// A drag started; waiting to see whether the window under it moves.
         case checking(window: AXWindow, frame: CGRect, pointer: CGPoint)
-        /// The window is moving with the pointer.
         case moving(window: AXWindow, original: CGRect, zone: Zone?)
         /// Not a window move (text selection, a resize, the desktop…).
         case ignoring

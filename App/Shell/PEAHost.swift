@@ -8,7 +8,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
     let textActions: TextActionTool
     let dictation: DictationTool
     let mouse: MouseTool
-    let caffeine: CaffeineTool
+    let adrenaline: AdrenalineTool
     let tools: [any PEATool]
     let hotKeys = HotKeyCenter()
 
@@ -26,12 +26,12 @@ final class PEAHost: NSObject, NSMenuDelegate {
         self.clipboard = clipboard
         self.windows = windows
         let dictation = DictationTool(prefs: prefs, clipboard: clipboard)
-        let caffeine = CaffeineTool(prefs: prefs)
+        let adrenaline = AdrenalineTool(prefs: prefs)
         self.textActions = textActions
         self.dictation = dictation
         self.mouse = mouse
-        self.caffeine = caffeine
-        self.tools = [clipboard, windows, textActions, dictation, caffeine, mouse]
+        self.adrenaline = adrenaline
+        self.tools = [clipboard, windows, textActions, dictation, adrenaline, mouse]
         super.init()
     }
 
@@ -40,14 +40,14 @@ final class PEAHost: NSObject, NSMenuDelegate {
         windows.start()
         textActions.start()
         dictation.start()
-        caffeine.start()
+        adrenaline.start()
         mouse.start()
         bindHotKeys()
         observePreferences()
     }
 
     func prepareForTermination() {
-        caffeine.prepareForTermination()
+        adrenaline.prepareForTermination()
         dictation.prepareForTermination()
         clipboard.prepareForTermination()
     }
@@ -58,7 +58,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
 
     /// Installed in tool-list order, so on shared keys Clipboard beats
     /// Windows, both beat Text Actions, all three beat Dictation, all
-    /// four beat Caffeine, and all five beat Mouse.
+    /// four beat Adrenaline, and all five beat Mouse.
     private func bindHotKeys() {
         hotKeys.unregisterAll()
         guard !prefs.isCapturingShortcut else { return }
@@ -66,7 +66,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
         windows.installHotKeys(into: hotKeys)
         textActions.installHotKeys(into: hotKeys)
         dictation.installHotKeys(into: hotKeys)
-        caffeine.installHotKeys(into: hotKeys)
+        adrenaline.installHotKeys(into: hotKeys)
         mouse.installHotKeys(into: hotKeys)
     }
 

@@ -146,7 +146,6 @@ final class ClipboardTool: NSObject, PEATool {
         record(capture)
     }
 
-    /// Adds to history and the stack, with the secret rules applied.
     private func record(_ capture: ClipboardCapture) {
         let isSecret = prefs.secretHandling != .off && SecretDetector.looksLikeSecret(capture.text)
         if isSecret && prefs.secretHandling == .neverStore { return }

@@ -37,12 +37,10 @@ final class Preferences: ObservableObject {
     @Published var historyShortcut: AppShortcut { didSet { store(historyShortcut, key: Key.historyShortcut) } }
     @Published var pasteShortcut: AppShortcut { didSet { store(pasteShortcut, key: Key.pasteShortcut) } }
     @Published var windowShortcutsEnabled: Bool { didSet { defaults.set(windowShortcutsEnabled, forKey: Key.windowShortcutsEnabled) } }
-    /// Drag a window to a screen edge or corner to snap it.
     @Published var windowDragSnapEnabled: Bool { didSet { defaults.set(windowDragSnapEnabled, forKey: Key.windowDragSnapEnabled) } }
     @Published var clipboardShortcutsEnabled: Bool { didSet { defaults.set(clipboardShortcutsEnabled, forKey: Key.clipboardShortcutsEnabled) } }
     @Published var textActionShortcutsEnabled: Bool { didSet { defaults.set(textActionShortcutsEnabled, forKey: Key.textActionShortcutsEnabled) } }
     @Published var textActionShortcut: AppShortcut { didSet { store(textActionShortcut, key: Key.textActionShortcut) } }
-    /// Show the text actions bar after a mouse selection, without the shortcut.
     @Published var textActionsShowOnSelect: Bool { didSet { defaults.set(textActionsShowOnSelect, forKey: Key.textActionsShowOnSelect) } }
     /// Ask Chromium browsers and Electron apps to turn on Accessibility, so
     /// the bar can show on selection there too.
@@ -54,11 +52,9 @@ final class Preferences: ObservableObject {
     /// means the shortcut.
     @Published var dictationHoldKey: HoldKey? { didSet { defaults.set(dictationHoldKey?.rawValue ?? "", forKey: Key.dictationHoldKey) } }
     @Published var dictationRemovesFillers: Bool { didSet { defaults.set(dictationRemovesFillers, forKey: Key.dictationRemovesFillers) } }
-    /// Let the on-device language model fix punctuation and spelling.
     @Published var dictationModelCleanup: Bool { didSet { defaults.set(dictationModelCleanup, forKey: Key.dictationModelCleanup) } }
     /// End each dictation with a space, so the next one doesn't run into it.
     @Published var dictationAddsSpace: Bool { didSet { defaults.set(dictationAddsSpace, forKey: Key.dictationAddsSpace) } }
-    /// Words the recognizer gets wrong, and how to write them.
     @Published var dictationVocabulary: [VocabularyEntry] {
         didSet { defaults.set(try? JSONEncoder().encode(dictationVocabulary), forKey: Key.dictationVocabulary) }
     }
@@ -66,18 +62,14 @@ final class Preferences: ObservableObject {
     @Published var mouseMiddleButtonAction: MouseButtonAction { didSet { defaults.set(mouseMiddleButtonAction.rawValue, forKey: Key.mouseMiddleButtonAction) } }
     @Published var mouseBackButtonAction: MouseButtonAction { didSet { defaults.set(mouseBackButtonAction.rawValue, forKey: Key.mouseBackButtonAction) } }
     @Published var mouseForwardButtonAction: MouseButtonAction { didSet { defaults.set(mouseForwardButtonAction.rawValue, forKey: Key.mouseForwardButtonAction) } }
-    @Published var caffeineShortcutsEnabled: Bool { didSet { defaults.set(caffeineShortcutsEnabled, forKey: Key.caffeineShortcutsEnabled) } }
-    /// Toggles a 1 hour session.
-    @Published var caffeineShortcut: AppShortcut { didSet { store(caffeineShortcut, key: Key.caffeineShortcut) } }
+    @Published var adrenalineShortcutsEnabled: Bool { didSet { defaults.set(adrenalineShortcutsEnabled, forKey: Key.adrenalineShortcutsEnabled) } }
+    @Published var adrenalineShortcut: AppShortcut { didSet { store(adrenalineShortcut, key: Key.adrenalineShortcut) } }
+    @Published var adrenalineDefaultLength: WakeLength { didSet { defaults.set(adrenalineDefaultLength.token, forKey: Key.adrenalineDefaultLength) } }
     /// When false, the display may sleep while the Mac stays awake.
-    @Published var caffeineKeepsScreenOn: Bool { didSet { defaults.set(caffeineKeepsScreenOn, forKey: Key.caffeineKeepsScreenOn) } }
-    /// End a session at `PowerGuard.lowBatteryPercent` on battery. Default off.
-    @Published var caffeineStopsOnLowBattery: Bool { didSet { defaults.set(caffeineStopsOnLowBattery, forKey: Key.caffeineStopsOnLowBattery) } }
-    /// End a session only when power goes from the adapter to the battery. Default off.
-    @Published var caffeineStopsOnUnplug: Bool { didSet { defaults.set(caffeineStopsOnUnplug, forKey: Key.caffeineStopsOnUnplug) } }
-    /// Ask GitHub for a newer release when PEA opens. Default on.
+    @Published var adrenalineKeepsScreenOn: Bool { didSet { defaults.set(adrenalineKeepsScreenOn, forKey: Key.adrenalineKeepsScreenOn) } }
+    @Published var adrenalineStopsOnLowBattery: Bool { didSet { defaults.set(adrenalineStopsOnLowBattery, forKey: Key.adrenalineStopsOnLowBattery) } }
+    @Published var adrenalineStopsOnUnplug: Bool { didSet { defaults.set(adrenalineStopsOnUnplug, forKey: Key.adrenalineStopsOnUnplug) } }
     @Published var checkForUpdates: Bool { didSet { defaults.set(checkForUpdates, forKey: Key.checkForUpdates) } }
-    /// True while Settings is waiting for a new shortcut. Not saved.
     @Published var isCapturingShortcut = false
     /// True once "Keep at most" was saved in this settings domain (changed
     /// in Settings). False means it's the default.
@@ -122,11 +114,12 @@ final class Preferences: ObservableObject {
         static let mouseMiddleButtonAction = "mouseMiddleButtonAction"
         static let mouseBackButtonAction = "mouseBackButtonAction"
         static let mouseForwardButtonAction = "mouseForwardButtonAction"
-        static let caffeineShortcutsEnabled = "caffeineShortcutsEnabled"
-        static let caffeineShortcut = "caffeineShortcut"
-        static let caffeineKeepsScreenOn = "caffeineKeepsScreenOn"
-        static let caffeineStopsOnLowBattery = "caffeineStopsOnLowBattery"
-        static let caffeineStopsOnUnplug = "caffeineStopsOnUnplug"
+        static let adrenalineShortcutsEnabled = "adrenalineShortcutsEnabled"
+        static let adrenalineShortcut = "adrenalineShortcut"
+        static let adrenalineDefaultLength = "adrenalineDefaultLength"
+        static let adrenalineKeepsScreenOn = "adrenalineKeepsScreenOn"
+        static let adrenalineStopsOnLowBattery = "adrenalineStopsOnLowBattery"
+        static let adrenalineStopsOnUnplug = "adrenalineStopsOnUnplug"
         static let checkForUpdates = "checkForUpdates"
     }
 
@@ -172,10 +165,10 @@ final class Preferences: ObservableObject {
             Key.mouseMiddleButtonAction: MouseButton.middle.defaultAction.rawValue,
             Key.mouseBackButtonAction: MouseButton.back.defaultAction.rawValue,
             Key.mouseForwardButtonAction: MouseButton.forward.defaultAction.rawValue,
-            Key.caffeineShortcutsEnabled: true,
-            Key.caffeineKeepsScreenOn: true,
-            Key.caffeineStopsOnLowBattery: false,
-            Key.caffeineStopsOnUnplug: false,
+            Key.adrenalineShortcutsEnabled: true,
+            Key.adrenalineKeepsScreenOn: true,
+            Key.adrenalineStopsOnLowBattery: false,
+            Key.adrenalineStopsOnUnplug: false,
             Key.checkForUpdates: true,
         ])
         historyLimit = defaults.integer(forKey: Key.historyLimit)
@@ -209,11 +202,12 @@ final class Preferences: ObservableObject {
         mouseMiddleButtonAction = Self.loadAction(Key.mouseMiddleButtonAction, from: defaults, button: .middle)
         mouseBackButtonAction = Self.loadAction(Key.mouseBackButtonAction, from: defaults, button: .back)
         mouseForwardButtonAction = Self.loadAction(Key.mouseForwardButtonAction, from: defaults, button: .forward)
-        caffeineShortcutsEnabled = defaults.bool(forKey: Key.caffeineShortcutsEnabled)
-        caffeineShortcut = Self.loadShortcut(Key.caffeineShortcut, from: defaults, fallback: .caffeine)
-        caffeineKeepsScreenOn = defaults.bool(forKey: Key.caffeineKeepsScreenOn)
-        caffeineStopsOnLowBattery = defaults.bool(forKey: Key.caffeineStopsOnLowBattery)
-        caffeineStopsOnUnplug = defaults.bool(forKey: Key.caffeineStopsOnUnplug)
+        adrenalineShortcutsEnabled = defaults.bool(forKey: Key.adrenalineShortcutsEnabled)
+        adrenalineShortcut = Self.loadShortcut(Key.adrenalineShortcut, from: defaults, fallback: .adrenaline)
+        adrenalineDefaultLength = WakeLength.savedDefault(token: defaults.string(forKey: Key.adrenalineDefaultLength))
+        adrenalineKeepsScreenOn = defaults.bool(forKey: Key.adrenalineKeepsScreenOn)
+        adrenalineStopsOnLowBattery = defaults.bool(forKey: Key.adrenalineStopsOnLowBattery)
+        adrenalineStopsOnUnplug = defaults.bool(forKey: Key.adrenalineStopsOnUnplug)
         checkForUpdates = defaults.bool(forKey: Key.checkForUpdates)
     }
 }

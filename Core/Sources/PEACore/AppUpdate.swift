@@ -30,7 +30,6 @@ public struct AppVersion: Equatable, Sendable, Comparable {
 
     public var label: String { "\(major).\(minor).\(patch)" }
 
-    /// The zip `make release` uploads: `PEA-1.4.0.zip`.
     public var zipName: String { "PEA-\(label).zip" }
 
     public static func < (lhs: AppVersion, rhs: AppVersion) -> Bool {
@@ -61,11 +60,9 @@ public struct AppRelease: Equatable, Sendable {
 
 public enum AppReleaseError: Error, Equatable {
     case malformed
-    /// The release parsed, but it has no `PEA-<version>.zip`.
     case missingZip(version: String)
 }
 
-/// The parts of a GitHub `releases/latest` body this app needs.
 public enum AppReleaseJSON {
     public static func decodeLatest(_ data: Data) throws -> AppRelease {
         let decoder = JSONDecoder()
@@ -101,7 +98,6 @@ public enum AppReleaseJSON {
     }
 }
 
-/// Whether PEA may replace the running `.app` in place.
 public enum BundleUpdatePath {
     /// Xcode's build folder, and the `build/` directory `make` uses.
     public static let skippedComponents: Set<String> = ["DerivedData", "build"]

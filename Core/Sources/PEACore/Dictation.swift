@@ -7,7 +7,6 @@ import Foundation
 /// tested without a microphone.
 public struct DictationFlow: Equatable, Sendable {
     public enum Mode: Equatable, Sendable {
-        /// Records while the shortcut is held.
         case hold
         /// Started from the menu: records until told to stop.
         case latched
@@ -23,11 +22,9 @@ public struct DictationFlow: Equatable, Sendable {
     public enum Event: Equatable, Sendable {
         case shortcutPressed(at: TimeInterval)
         case shortcutReleased(at: TimeInterval)
-        /// Start Dictation / Stop Dictation in the menu.
         case menuToggled(at: TimeInterval)
         /// Escape, sleep, a lost microphone.
         case cancelled
-        /// The recording hit `maximumDuration`.
         case timedOut
         /// The text was inserted, or there was none.
         case finished
@@ -35,9 +32,7 @@ public struct DictationFlow: Equatable, Sendable {
 
     public enum Effect: Equatable, Sendable {
         case startRecording
-        /// Stop recording, finish the text and insert it.
         case finishAndInsert
-        /// Stop recording and throw the audio away.
         case discard
     }
 

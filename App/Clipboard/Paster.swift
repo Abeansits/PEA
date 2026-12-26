@@ -13,7 +13,6 @@ enum Paster {
 
     static var canPostEvents: Bool { CGPreflightPostEventAccess() }
 
-    /// Shows the system prompt that leads to System Settings.
     static func requestAccess() {
         didRequestPostAccess = true
         _ = CGRequestPostEventAccess()
@@ -49,7 +48,6 @@ enum Paster {
         postKey(key, flags: .maskCommand)
     }
 
-    /// Posts one key press with exactly `flags` held.
     static func postKey(_ key: CGKeyCode, flags: CGEventFlags) {
         if !canPostEvents, !didRequestPostAccess {
             requestAccess()

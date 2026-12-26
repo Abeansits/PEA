@@ -35,7 +35,6 @@ struct Caret {
     }
 }
 
-/// Text selected in the frontmost app.
 struct TextSelection {
     let text: String
     /// Where the selection is on screen, in AppKit coordinates (y grows up
@@ -66,7 +65,6 @@ final class SelectionReader {
 
     nonisolated static var canReadDirectly: Bool { AXIsProcessTrusted() }
 
-    /// Shows the system prompt that leads to System Settings.
     nonisolated static func requestDirectReading() {
         // The value of kAXTrustedCheckOptionPrompt.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)

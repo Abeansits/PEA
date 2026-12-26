@@ -12,7 +12,6 @@ struct DictationSettingsView: View {
     @State private var canPostKeys = Paster.canPostEvents
     @State private var modelCleanupAvailable = LanguageCleanup.isAvailable
 
-    /// Keys another PEA shortcut already holds.
     private var reserved: [AppShortcut] {
         [prefs.historyShortcut, prefs.pasteShortcut, prefs.pasteShortcut.addingOption(), prefs.textActionShortcut]
             + WindowShortcut.letterShortcuts

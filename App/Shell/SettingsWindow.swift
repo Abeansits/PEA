@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// Settings, one toolbar tab per tool, then General.
 @MainActor
 enum SettingsWindow {
     static func make(tools: [any PEATool]) -> NSWindow {
