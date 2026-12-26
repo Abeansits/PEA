@@ -331,9 +331,7 @@ final class TypingSessionTests: XCTestCase {
             LineFixer.shared.wake()
             type(typed)
             wait(0.5)       // typing takes a while; the model gets ready meanwhile
-            let start = Date()
             _ = enter()
-            print("\(Int(Date().timeIntervalSince(start) * 1000)) ms: \(view.string)")
             XCTAssertTrue(view.string.lowercased().contains(wanted), view.string)
         }
     }
