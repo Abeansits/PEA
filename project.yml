@@ -5,6 +5,11 @@ options:
     macOS: "14.0"
   createIntermediateGroups: true
 
+settings:
+  base:
+    MARKETING_VERSION: "1.6.0"
+    CURRENT_PROJECT_VERSION: "11"
+
 packages:
   PEACore:
     path: Core
@@ -15,8 +20,17 @@ targets:
     platform: macOS
     sources:
       - path: App
+      - path: InputMethod/TypingModel.swift
+      - path: InputMethod/TypingPrefs.swift
     dependencies:
       - package: PEACore
+      # macOS runs input methods as apps of their own, from ~/Library/Input Methods.
+      # PEA carries this one in Resources and puts it there.
+      - target: NoBackspace
+        embed: true
+        link: false
+        copy:
+          destination: resources
     configFiles:
       Debug: Config/Signing.xcconfig
       Release: Config/Signing.xcconfig
@@ -31,11 +45,54 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
         SWIFT_VERSION: "5.0"
-        MARKETING_VERSION: "1.5.0"
-        CURRENT_PROJECT_VERSION: "10"
       configs:
         Debug:
           PEA_APS_ENVIRONMENT: development
         Release:
           PEA_APS_ENVIRONMENT: production
     scheme: {}
+
+  NoBackspace:
+    type: application
+    platform: macOS
+    sources:
+      - path: InputMethod
+        excludes: [Tests]
+      - path: InputMethod/LICENSE-enput-plus
+        buildPhase: resources
+    dependencies:
+      - package: PEACore
+    configFiles:
+      Debug: Config/Signing.xcconfig
+      Release: Config/Signing.xcconfig
+    settings:
+      base:
+        PRODUCT_NAME: PEA No Backspace
+        PRODUCT_MODULE_NAME: NoBackspaceInputMethod
+        PRODUCT_BUNDLE_IDENTIFIER: $(PEA_BUNDLE_ID).inputmethod.NoBackspace
+        INFOPLIST_FILE: InputMethod/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+        SWIFT_VERSION: "5.0"
+
+  # Real key events through the input method into a real text view, off-screen,
+  # with made-up answers instead of the model. Runs inside the input method.
+  NoBackspaceTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: InputMethod/Tests
+    dependencies:
+      - target: NoBackspace
+      - package: PEACore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.pea.NoBackspaceTests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/PEA No Backspace.app/Contents/MacOS/PEA No Backspace
+        BUNDLE_LOADER: $(TEST_HOST)
+    scheme:
+      testTargets: [NoBackspaceTests]

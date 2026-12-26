@@ -12,6 +12,8 @@ enum Log {
     /// was said.
     static let dictation = FileLog(category: "dictation")
     static let mouse = Logger(subsystem: "PEA", category: "mouse")
+    /// Installing the No Backspace input method. The input method logs here too, never what was typed.
+    static let typing = Logger(subsystem: "PEA", category: "typing")
     static let adrenaline = Logger(subsystem: "PEA", category: "adrenaline")
 }
 

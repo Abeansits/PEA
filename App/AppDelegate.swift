@@ -25,6 +25,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         host.handleRemoteNotification()
     }
 
+    /// Opening PEA again, from Finder or the No Backspace input menu.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showSettings()
+        return false
+    }
+
     @objc func showSettings() {
         if settingsWindow == nil {
             settingsWindow = SettingsWindow.make(tools: host.tools)

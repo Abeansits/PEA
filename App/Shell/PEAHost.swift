@@ -9,6 +9,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
     let dictation: DictationTool
     let mouse: MouseTool
     let adrenaline: AdrenalineTool
+    let noBackspace = NoBackspaceTool()
     let tools: [any PEATool]
     let hotKeys = HotKeyCenter()
 
@@ -31,7 +32,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
         self.dictation = dictation
         self.mouse = mouse
         self.adrenaline = adrenaline
-        self.tools = [clipboard, windows, textActions, dictation, adrenaline, mouse]
+        self.tools = [clipboard, windows, textActions, dictation, adrenaline, mouse, noBackspace]
         super.init()
     }
 
@@ -42,6 +43,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
         dictation.start()
         adrenaline.start()
         mouse.start()
+        noBackspace.start()
         bindHotKeys()
         observePreferences()
     }
@@ -68,6 +70,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
         dictation.installHotKeys(into: hotKeys)
         adrenaline.installHotKeys(into: hotKeys)
         mouse.installHotKeys(into: hotKeys)
+        noBackspace.installHotKeys(into: hotKeys)
     }
 
     private func observePreferences() {

@@ -6,7 +6,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 
 - **macOS only.** AppKit and SwiftUI, public APIs, no third-party packages.
 - **One app.** One menu bar icon, one Settings window with a tab per tool.
-- **Off means off.** A tool that's switched off registers no shortcuts. Its menu items still run. Clipboard's shortcut switch is separate from Pause recording. Adrenaline's shortcut switch does not end a session. Mouse has no shortcuts; its switch removes the button tap.
+- **Off means off.** A tool that's switched off registers no shortcuts. Its menu items still run. Clipboard's shortcut switch is separate from Pause recording. Adrenaline's shortcut switch does not end a session. Mouse has no shortcuts; its switch removes the button tap. No Backspace has none either; its switch takes the input method out of the input menu.
 - **Private.** Nothing leaves the Mac except your own iCloud sync. No analytics. Models that run on the Mac (Apple's speech and language models) are fine; macOS downloads them from Apple.
 - **Tested core.** Logic that doesn't need the OS goes in `PEACore` with unit tests; `App/<Tool>/` holds the OS glue.
 
@@ -20,6 +20,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 | 4 | Dictation | Wispr Flow, MacParakeet | Built and tried on one Mac; the full test plan is not done. [Spec](specs/dictation.md) |
 | 5 | Adrenaline | Amphetamine | v1 built. Timer, screen on or off, 20% battery, unplug. [Spec](specs/adrenaline.md) |
 | 6 | Mouse | Logi Options+, SensibleSideButtons | Built, testing. [Spec](specs/mouse.md) |
+| 7 | No Backspace | — | v1 built, not yet tried in real apps. [Spec](specs/no-backspace.md) |
 
 ### 1. Clipboard
 
@@ -73,6 +74,15 @@ Make the side buttons work in every app, with no vendor software. [Spec](specs/m
 - **v1 (built, testing):** back and forward side buttons send ⌘[ and ⌘]; each extra button (and the wheel click) can be Back, Forward, Previous tab, Next tab or Leave alone. One switch, also in the menu bar.
 - **v1.1:** scroll settings for the mouse only: reverse direction while the trackpad keeps natural scrolling, scroll speed, maybe smooth scrolling.
 - **Later:** the Logitech thumb gesture button, if it can be reached over Bluetooth without Logitech's software; per-app rules.
+
+### 7. No Backspace
+
+Type a line without going back; Enter fixes the slips and sends it. [Spec](specs/no-backspace.md).
+
+- **v1 (built):** an input method that works in any app, with Apple's on-device model doing the fixing. It stops when a link looks mistyped or it isn't sure. Off until you switch it on; terminals and code editors start off.
+- **Next:** try it in real apps (the spec's test plan).
+- **Later:** a small model trained for this one job, if it beats Apple's; fixing at spaces, so Enter has nothing to wait for.
+- **Left out on purpose:** rewriting, sending text to a server, a history of what was typed.
 
 ## Adding a tool
 
