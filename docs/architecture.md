@@ -280,12 +280,11 @@ protocol ClipboardAccess: AnyObject {
 
 ## CI and local proof
 
-`.github/workflows/ci.yml` has two jobs. `build`, on `macos-26`, runs after checkout. Dictation uses the macOS 26 Speech and FoundationModels APIs; `@available` keeps them off older Macs at run time, but compiling them needs the macOS 26 SDK, so the runner can't be older:
+`.github/workflows/ci.yml` runs once per commit: for pull requests, `main` and tags. A branch without a pull request gets no run; start one from the Actions tab. It has three jobs. `core-mac`, on `macos-26`, runs `cd Core && swift test`. `build`, also on `macos-26`, runs next to it. Dictation uses the macOS 26 Speech and FoundationModels APIs; `@available` keeps them off older Macs at run time, but compiling them needs the macOS 26 SDK, so the runner can't be older:
 
-1. `cd Core && swift test`
-2. `brew install xcodegen && xcodegen generate`
-3. Unsigned Debug `xcodebuild` of `PEA.xcodeproj` / scheme `PEA`, `-derivedDataPath build`, `CODE_SIGNING_ALLOWED=NO`, `CODE_SIGN_ENTITLEMENTS=` empty
-4. `make install PREFIX="$RUNNER_TEMP/Applications" OPEN=0`
+1. `brew install xcodegen && xcodegen generate`
+2. Unsigned Debug `xcodebuild` of `PEA.xcodeproj` / scheme `PEA`, `-derivedDataPath build`, `CODE_SIGNING_ALLOWED=NO`, `CODE_SIGN_ENTITLEMENTS=` empty
+3. `make install PREFIX="$RUNNER_TEMP/Applications" OPEN=0`
 
 `core-linux` runs on `ubuntu-24.04` (`setup-swift@v2` rejects the 26.04 image that `ubuntu-latest` now points to). It checks out, runs `swift-actions/setup-swift@v2` with `swift-version: "6.0"`, then `cd Core && swift test`. It does not install XcodeGen and it does not build the app. The job exists so `PEACore` stays free of AppKit, UIKit, and CloudKit. `Core/Package.swift` is `swift-tools-version:5.9` and `platforms: [.macOS(.v14)]`. Do not bump the tools version to turn on the Swift 6 language mode. Swift 6.0 is the toolchain. If that job fails on a Core concurrency error, fix it in `Core/` without an AppKit import. Do not drop the job.
 
