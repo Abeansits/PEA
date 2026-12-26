@@ -18,7 +18,7 @@ final class WakeAssertion {
         let result = IOPMAssertionCreateWithName(
             type,
             IOPMAssertionLevel(kIOPMAssertionLevelOn),
-            "PEA Caffeine" as CFString,
+            "PEA Adrenaline" as CFString,
             &created
         )
         guard result == kIOReturnSuccess, created != 0 else {

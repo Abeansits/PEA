@@ -1,3 +1,4 @@
+import PEACore
 import SwiftUI
 
 struct CaffeineSettingsView: View {
@@ -16,12 +17,18 @@ struct CaffeineSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Caffeine shortcut", isOn: $prefs.caffeineShortcutsEnabled)
-                ShortcutField(title: "Toggle 1 hour", shortcut: $prefs.caffeineShortcut, reserved: reserved) {
+                Picker("Default duration", selection: $prefs.caffeineDefaultLength) {
+                    ForEach(WakePreset.all, id: \.minutes) { preset in
+                        Text(preset.title).tag(preset.length)
+                    }
+                    Text("Until I Turn It Off").tag(WakeLength.indefinite)
+                }
+                Toggle("Adrenaline shortcut", isOn: $prefs.caffeineShortcutsEnabled)
+                ShortcutField(title: "Start or stop", shortcut: $prefs.caffeineShortcut, reserved: reserved) {
                     prefs.isCapturingShortcut = $0
                 }
             } footer: {
-                Text("The Keep Awake menu works with the shortcut off. Quitting PEA ends the session.")
+                Text("The shortcut starts the default duration, or ends the session that's running. The Adrenaline menu works with the shortcut off. Quitting PEA ends the session.")
                     .foregroundStyle(.secondary)
             }
 
@@ -35,6 +42,6 @@ struct CaffeineSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 520, height: 360)
+        .frame(width: 520, height: 420)
     }
 }

@@ -58,7 +58,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
 
     /// Installed in tool-list order, so on shared keys Clipboard beats
     /// Windows, both beat Text Actions, all three beat Dictation, all
-    /// four beat Caffeine, and all five beat Mouse.
+    /// four beat Adrenaline, and all five beat Mouse.
     private func bindHotKeys() {
         hotKeys.unregisterAll()
         guard !prefs.isCapturingShortcut else { return }

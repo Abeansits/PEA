@@ -3,9 +3,11 @@ import Combine
 import PEACore
 import SwiftUI
 
+/// Shown as "Adrenaline". The code and the saved settings keep the first name,
+/// Caffeine, because renaming the keys would reset them.
 @MainActor
 final class CaffeineTool: NSObject, PEATool {
-    let title = "Caffeine"
+    let title = "Adrenaline"
     let settingsSymbol = "cup.and.saucer"
 
     private let prefs: Preferences
@@ -26,8 +28,8 @@ final class CaffeineTool: NSObject, PEATool {
     }
 
     var statusMenuTitle: String? {
-        guard let session, session.isActive(at: Date()) else { return "Keep Awake" }
-        return "Keep Awake · \(WakeLabel.short(remaining: session.remaining(at: Date())))"
+        guard let session, session.isActive(at: Date()) else { return title }
+        return "\(title) · \(WakeLabel.short(remaining: session.remaining(at: Date())))"
     }
 
     /// `42m`, `1h 5m`, `< 1m`, or `On`. Empty when no session is running.
@@ -66,10 +68,10 @@ final class CaffeineTool: NSObject, PEATool {
     func menuItems() -> [NSMenuItem] {
         let active = session?.isActive(at: Date()) == true
         var items: [NSMenuItem] = WakePreset.all.map { preset in
-            durationItem(preset.title, length: preset.length, key: !active && preset.minutes == 60)
+            durationItem(preset.title, length: preset.length, key: !active && isDefault(preset.length))
         }
         items.append(durationItem("Custom Duration…", length: nil, action: #selector(askCustom), key: false))
-        items.append(durationItem("Until I Turn It Off", length: .indefinite, key: false))
+        items.append(durationItem("Until I Turn It Off", length: .indefinite, key: !active && isDefault(.indefinite)))
         items.append(.separator())
         let off = NSMenuItem(
             title: turnOffTitle(),
@@ -97,7 +99,7 @@ final class CaffeineTool: NSObject, PEATool {
         item.keyEquivalentModifierMask = prefs.caffeineShortcut.modifierFlags
         item.target = self
         if let length {
-            item.representedObject = lengthToken(length)
+            item.representedObject = length.token
             item.state = isCurrent(length) ? .on : .off
         } else if isCustomActive() {
             item.state = .on
@@ -107,11 +109,7 @@ final class CaffeineTool: NSObject, PEATool {
 
     @objc private func startLength(_ sender: NSMenuItem) {
         guard let token = sender.representedObject as? String else { return }
-        if token == "indefinite" {
-            begin(.indefinite)
-        } else if let minutes = Int(token), let length = WakeLength.from(minutes: minutes) {
-            begin(length)
-        }
+        if let length = WakeLength.from(token: token) { begin(length) }
     }
 
     @objc private func askCustom() {
@@ -128,7 +126,7 @@ final class CaffeineTool: NSObject, PEATool {
         if session?.isActive(at: Date()) == true {
             endSession()
         } else {
-            begin(.shortcut)
+            begin(prefs.caffeineDefaultLength)
         }
     }
 
@@ -259,11 +257,8 @@ final class CaffeineTool: NSObject, PEATool {
         return session.length == length
     }
 
-    private func lengthToken(_ length: WakeLength) -> String {
-        switch length {
-        case .indefinite: "indefinite"
-        case .minutes(let minutes): String(minutes)
-        }
+    private func isDefault(_ length: WakeLength) -> Bool {
+        length == prefs.caffeineDefaultLength
     }
 }
 

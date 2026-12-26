@@ -6,7 +6,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 
 - **macOS only.** AppKit and SwiftUI, public APIs, no third-party packages.
 - **One app.** One menu bar icon, one Settings window with a tab per tool.
-- **Off means off.** A tool that's switched off registers no shortcuts. Its menu items still run. Clipboard's shortcut switch is separate from Pause recording. Caffeine's shortcut switch does not end a session. Mouse has no shortcuts; its switch removes the button tap.
+- **Off means off.** A tool that's switched off registers no shortcuts. Its menu items still run. Clipboard's shortcut switch is separate from Pause recording. Adrenaline's shortcut switch does not end a session. Mouse has no shortcuts; its switch removes the button tap.
 - **Private.** Nothing leaves the Mac except your own iCloud sync. No analytics. Models that run on the Mac (Apple's speech and language models) are fine; macOS downloads them from Apple.
 - **Tested core.** Logic that doesn't need the OS goes in `PEACore` with unit tests; `App/<Tool>/` holds the OS glue.
 
@@ -18,7 +18,7 @@ PEA (Personal Everything App) is one menu bar app holding the small Mac tools I 
 | 2 | Windows | Magnet | Shipped, drag to snap included. [Spec](specs/windows.md) |
 | 3 | Text actions | PopClip | Shipped. [Spec](specs/text-actions.md) |
 | 4 | Dictation | Wispr Flow, MacParakeet | Built and tried on one Mac; the full test plan is not done. [Spec](specs/dictation.md) |
-| 5 | Caffeine | Amphetamine | v1 built. Timer, screen on or off, 20% battery, unplug. [Spec](specs/caffeine.md) |
+| 5 | Adrenaline | Amphetamine | v1 built. Timer, screen on or off, 20% battery, unplug. [Spec](specs/caffeine.md) |
 | 6 | Mouse | Logi Options+, SensibleSideButtons | Built, testing. [Spec](specs/mouse.md) |
 
 ### 1. Clipboard
@@ -59,7 +59,7 @@ Hold a shortcut, talk, let go, and the text is typed where the cursor is. [Spec]
 
 Left out on purpose: sending audio or text to a server, rewriting what was said, a history of dictations.
 
-### 5. Caffeine
+### 5. Adrenaline
 
 Keep the Mac awake for a timer, from the menu bar. [Spec](specs/caffeine.md).
 

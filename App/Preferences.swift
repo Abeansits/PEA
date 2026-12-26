@@ -67,8 +67,10 @@ final class Preferences: ObservableObject {
     @Published var mouseBackButtonAction: MouseButtonAction { didSet { defaults.set(mouseBackButtonAction.rawValue, forKey: Key.mouseBackButtonAction) } }
     @Published var mouseForwardButtonAction: MouseButtonAction { didSet { defaults.set(mouseForwardButtonAction.rawValue, forKey: Key.mouseForwardButtonAction) } }
     @Published var caffeineShortcutsEnabled: Bool { didSet { defaults.set(caffeineShortcutsEnabled, forKey: Key.caffeineShortcutsEnabled) } }
-    /// Toggles a 1 hour session.
+    /// Starts a session of `caffeineDefaultLength`, or ends the current one.
     @Published var caffeineShortcut: AppShortcut { didSet { store(caffeineShortcut, key: Key.caffeineShortcut) } }
+    /// How long a session started with the shortcut runs. One of `WakeLength.defaultChoices`.
+    @Published var caffeineDefaultLength: WakeLength { didSet { defaults.set(caffeineDefaultLength.token, forKey: Key.caffeineDefaultLength) } }
     /// When false, the display may sleep while the Mac stays awake.
     @Published var caffeineKeepsScreenOn: Bool { didSet { defaults.set(caffeineKeepsScreenOn, forKey: Key.caffeineKeepsScreenOn) } }
     /// End a session at `PowerGuard.lowBatteryPercent` on battery. Default off.
@@ -124,6 +126,7 @@ final class Preferences: ObservableObject {
         static let mouseForwardButtonAction = "mouseForwardButtonAction"
         static let caffeineShortcutsEnabled = "caffeineShortcutsEnabled"
         static let caffeineShortcut = "caffeineShortcut"
+        static let caffeineDefaultLength = "caffeineDefaultLength"
         static let caffeineKeepsScreenOn = "caffeineKeepsScreenOn"
         static let caffeineStopsOnLowBattery = "caffeineStopsOnLowBattery"
         static let caffeineStopsOnUnplug = "caffeineStopsOnUnplug"
@@ -211,6 +214,7 @@ final class Preferences: ObservableObject {
         mouseForwardButtonAction = Self.loadAction(Key.mouseForwardButtonAction, from: defaults, button: .forward)
         caffeineShortcutsEnabled = defaults.bool(forKey: Key.caffeineShortcutsEnabled)
         caffeineShortcut = Self.loadShortcut(Key.caffeineShortcut, from: defaults, fallback: .caffeine)
+        caffeineDefaultLength = WakeLength.savedDefault(token: defaults.string(forKey: Key.caffeineDefaultLength))
         caffeineKeepsScreenOn = defaults.bool(forKey: Key.caffeineKeepsScreenOn)
         caffeineStopsOnLowBattery = defaults.bool(forKey: Key.caffeineStopsOnLowBattery)
         caffeineStopsOnUnplug = defaults.bool(forKey: Key.caffeineStopsOnUnplug)
