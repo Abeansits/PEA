@@ -19,8 +19,6 @@ final class WindowTool: NSObject, PEATool {
         super.init()
     }
 
-    /// Called by the host after launch. Watches window drags while
-    /// "Snap when dragged to an edge" is on.
     func start() {
         prefs.$windowDragSnapEnabled
             .removeDuplicates()

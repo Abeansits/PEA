@@ -7,9 +7,7 @@ public enum WakeLength: Hashable, Sendable {
 
     public static let minimumMinutes = 1
     public static let maximumMinutes = 1440
-    /// What the shortcut starts until Settings picks another length.
     public static let standard: WakeLength = .minutes(120)
-    /// The lengths Settings offers as the default. Each has its own menu item.
     public static let defaultChoices: [WakeLength] = WakePreset.all.map(\.length) + [.indefinite]
 
     public static func from(minutes value: Int) -> WakeLength? {
@@ -17,7 +15,6 @@ public enum WakeLength: Hashable, Sendable {
         return .minutes(value)
     }
 
-    /// A whole number of minutes, after trimming whitespace. Anything else is nil.
     public static func parse(_ text: String) -> WakeLength? {
         guard let value = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
         return from(minutes: value)
@@ -35,7 +32,6 @@ public enum WakeLength: Hashable, Sendable {
         token == WakeLength.indefinite.token ? .indefinite : parse(token)
     }
 
-    /// The saved default. Missing, or not one of the choices, means `standard`.
     public static func savedDefault(token: String?) -> WakeLength {
         guard let length = token.flatMap(from(token:)), defaultChoices.contains(length) else { return standard }
         return length
@@ -145,7 +141,6 @@ public enum SessionEndReason: Equatable, Sendable {
 public enum PowerGuard {
     public static let lowBatteryPercent = 20
 
-    /// Whether an active session should end.
     /// Unplug counts only when `previous` was AC and `current` is battery.
     /// A nil `previous` (the sample taken as a session starts) never counts as an unplug,
     /// so a session can start on battery.

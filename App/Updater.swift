@@ -3,7 +3,6 @@ import Combine
 import Foundation
 import PEACore
 
-/// Checks the public GitHub release and, when asked, replaces this copy of PEA.
 @MainActor
 final class Updater: ObservableObject {
     static let shared = Updater()
@@ -52,7 +51,6 @@ final class Updater: ObservableObject {
         check()
     }
 
-    /// Check, or install when a newer release is already known.
     func perform() {
         if case .available = phase {
             install()

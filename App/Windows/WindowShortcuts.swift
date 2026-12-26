@@ -7,7 +7,6 @@ import PEACore
 struct WindowShortcut {
     let action: WindowAction
     let key: HotKey
-    /// Shown in Settings, after the modifiers.
     let keySymbol: String
     /// For the menu item, which draws the modifiers itself.
     let keyEquivalent: String
@@ -23,7 +22,6 @@ struct WindowShortcut {
 
     var symbols: String { (command ? "⌃⌥⌘" : "⌃⌥") + keySymbol }
 
-    /// Grouped the way Settings and the menu show them.
     static let groups: [WindowShortcutGroup] = [
         WindowShortcutGroup(title: "Halves", shortcuts: [
             arrow(.leftHalf, kVK_LeftArrow, "←", NSLeftArrowFunctionKey),

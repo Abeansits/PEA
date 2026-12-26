@@ -4,7 +4,6 @@ import SwiftUI
 @MainActor
 protocol PEATool: AnyObject {
     var title: String { get }
-    /// SF Symbol name on the Settings toolbar tab.
     var settingsSymbol: String { get }
     /// Non-nil: this tool's items go in a status-menu submenu with this title.
     /// Nil: the items sit on the root status menu.

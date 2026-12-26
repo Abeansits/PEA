@@ -8,7 +8,6 @@ struct TextActionSettingsView: View {
     @State private var canReadDirectly = SelectionReader.canReadDirectly
     @State private var canPostKeys = Paster.canPostEvents
 
-    /// Keys another PEA shortcut already holds.
     private var reserved: [AppShortcut] {
         [prefs.historyShortcut, prefs.pasteShortcut, prefs.pasteShortcut.addingOption(), prefs.dictationShortcut, prefs.adrenalineShortcut]
             + WindowShortcut.letterShortcuts

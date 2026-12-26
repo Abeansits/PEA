@@ -70,7 +70,6 @@ final class ActionBarController {
         }
     }
 
-    /// Gives a bar that appeared on its own keyboard focus.
     func focus() {
         guard panel.isVisible else { return }
         panel.makeKeyAndOrderFront(nil)
@@ -86,7 +85,6 @@ final class ActionBarController {
         panel.orderOut(nil)
     }
 
-    /// Case changes fold into one "Aa" segment; "#" goes last.
     private static func mainRow(for actions: [TextAction], counts: Bool) -> [BarItem] {
         var items: [BarItem] = []
         for action in actions {
@@ -121,7 +119,6 @@ final class ActionBarController {
         handler?(action)
     }
 
-    /// Replaces the segments in place, keeping the bar centered where it was.
     private func swapRow(_ items: [BarItem]) {
         let midX = panel.frame.midX
         strip.items = items
@@ -159,7 +156,6 @@ final class ActionBarController {
         keyMonitor = nil
     }
 
-    /// Returns true if the event was consumed.
     private func handle(_ event: NSEvent) -> Bool {
         guard panel.isKeyWindow else { return false }
         let mods = event.modifierFlags.intersection([.command, .control, .option])
@@ -214,7 +210,6 @@ final class ActionBarView: NSView, NSViewToolTipOwner {
             layoutSegments()
         }
     }
-    /// The keyboard highlight.
     var highlighted: Int? {
         didSet { needsDisplay = true }
     }

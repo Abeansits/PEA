@@ -43,7 +43,6 @@ final class MouseTool: NSObject, PEATool {
         AnyView(MouseSettingsView(prefs: prefs) { [weak self] in self?.tap.isInstalled ?? false })
     }
 
-    /// Mouse has no keyboard shortcuts.
     func installHotKeys(into center: HotKeyCenter) {}
 
     func menuItems() -> [NSMenuItem] {

@@ -84,7 +84,6 @@ struct AppShortcut: Codable, Equatable {
     }
 }
 
-/// Click, then type a shortcut. Escape cancels.
 struct ShortcutField: View {
     let title: String
     @Binding var shortcut: AppShortcut
@@ -92,7 +91,6 @@ struct ShortcutField: View {
     /// (Dictation). While it holds a key, that key is shown and `shortcut`
     /// is not in use.
     var holdKey: Binding<HoldKey?>?
-    /// Shortcuts PEA already uses elsewhere. Typing one beeps.
     var reserved: [AppShortcut]
     var onRecording: (Bool) -> Void
 

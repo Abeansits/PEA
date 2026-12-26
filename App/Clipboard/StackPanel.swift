@@ -134,7 +134,6 @@ final class StackPanelController {
         onPick(item, rich)
     }
 
-    /// Centered horizontally, upper third of the screen the mouse is on.
     private func positionOnActiveScreen() {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
@@ -170,7 +169,6 @@ final class StackPanelController {
         keyMonitor = nil
     }
 
-    /// Returns true if the event was consumed.
     private func handle(_ event: NSEvent) -> Bool {
         guard panel.isKeyWindow else { return false }
         let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
@@ -225,7 +223,6 @@ final class StackPanelController {
     private func togglePin() {
         guard let item = selectedItem(), !item.isSensitive else { NSSound.beep(); return }
         model.setPinned(item.id, !item.isPinned)
-        // Follow the item to its new place in the list.
         if let index = viewModel.results.firstIndex(where: { $0.id == item.id }) {
             viewModel.selection = index
         }

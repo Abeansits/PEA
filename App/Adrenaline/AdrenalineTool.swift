@@ -17,7 +17,6 @@ final class AdrenalineTool: NSObject, PEATool {
     private var tickTimer: Timer?
     private var cancellables: Set<AnyCancellable> = []
 
-    /// Fires when the menu-bar suffix should be redrawn. The host's delegate sets it.
     var onStatusChange: (() -> Void)?
 
     init(prefs: Preferences) {
@@ -30,7 +29,6 @@ final class AdrenalineTool: NSObject, PEATool {
         return "\(title) · \(WakeLabel.short(remaining: session.remaining(at: Date())))"
     }
 
-    /// `42m`, `1h 5m`, `< 1m`, or `On`. Empty when no session is running.
     func menuBarSuffix(at now: Date = Date()) -> String {
         guard let session, session.isActive(at: now) else { return "" }
         return WakeLabel.short(remaining: session.remaining(at: now))
