@@ -79,6 +79,7 @@ final class AudioCapture {
             // callback: doing it here re-enters start and can abort the take.
             guard let self, self.isRunning, self.captureID == captureID, !self.routeRestartQueued else { return }
             self.routeRestartQueued = true
+            Log.dictation.notice("The audio input changed while recording")
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.routeRestartQueued = false
@@ -86,6 +87,7 @@ final class AudioCapture {
                 do {
                     try self.start(format: format)
                 } catch {
+                    Log.dictation.error("Could not restart the microphone: \(error.localizedDescription)")
                     self.stop()
                     self.onInterruption?()
                 }

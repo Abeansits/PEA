@@ -60,9 +60,7 @@ final class DictationTool: NSObject, PEATool {
     /// Bumped on each press so the next poll stores a fresh keyDown count.
     private var pressSerial = 0
     private var keyPressesBaselineSerial = 0
-    /// The hold-key poll has seen the key down. Release waits for three up samples.
-    private var holdSeenDown = false
-    private var holdUpStreak = 0
+    private var holdKeyPoll = HoldKeyPoll()
     private var holdPoll: Timer?
     private var limitTimer: Timer?
     private var observers: [NSObjectProtocol] = []
@@ -95,7 +93,7 @@ final class DictationTool: NSObject, PEATool {
         let workspace = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
             observers.append(workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.send(.cancelled) }
+                MainActor.assumeIsolated { self?.send(.cancelled, because: "sleep or screen lock") }
             })
         }
         // Leaving System Settings for any app. A nil global monitor is
@@ -110,7 +108,7 @@ final class DictationTool: NSObject, PEATool {
 
     func prepareForTermination() {
         stopHoldPoll()
-        send(.cancelled)
+        send(.cancelled, because: "quitting")
     }
 
     func settingsView() -> AnyView {
@@ -130,8 +128,7 @@ final class DictationTool: NSObject, PEATool {
         // Kept across re-installs: the key may be held right now.
         if holdTracker?.key != holdKey {
             holdTracker = holdKey.map(HoldKeyTracker.init)
-            holdSeenDown = false
-            holdUpStreak = 0
+            holdKeyPoll = HoldKeyPoll()
             keyPressesBaselineSerial = 0
         }
         if holdKey == nil {
@@ -169,8 +166,15 @@ final class DictationTool: NSObject, PEATool {
 
     private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
-    private func send(_ event: DictationFlow.Event) {
-        switch flow.handle(event) {
+    /// `reason` is for the log, which has to say why a recording ended.
+    /// Never put dictated text in it.
+    private func send(_ event: DictationFlow.Event, because reason: String = "") {
+        let before = flow.state
+        let effect = flow.handle(event)
+        if let effect {
+            Log.dictation.notice("\(String(describing: effect)): \(String(describing: event)) while \(String(describing: before)). \(reason)")
+        }
+        switch effect {
         case .startRecording: startRecording()
         case .finishAndInsert: finishAndInsert()
         case .discard: discard()
@@ -180,7 +184,10 @@ final class DictationTool: NSObject, PEATool {
 
     private func armHoldMonitor() {
         holdKeys.start { [weak self] keyCode, flags in
-            self?.handle(self?.holdTracker?.modifiersChanged(keyCode: keyCode, flags: flags))
+            self?.handle(
+                self?.holdTracker?.modifiersChanged(keyCode: keyCode, flags: flags),
+                because: "event: key \(keyCode), flags 0x\(String(flags, radix: 16))"
+            )
         }
     }
 
@@ -194,25 +201,23 @@ final class DictationTool: NSObject, PEATool {
         armHoldMonitor()
     }
 
-    private func handle(_ signal: HoldKeyTracker.Signal?) {
+    private func handle(_ signal: HoldKeyTracker.Signal?, because reason: String) {
         switch signal {
         case .pressed:
-            holdSeenDown = true
-            holdUpStreak = 0
+            holdKeyPoll.pressed()
             pressSerial += 1
             keyPressesBaselineSerial = 0
             // Settings is waiting for a shortcut; ⌥ may be part of it.
             guard !prefs.isCapturingShortcut else { return }
-            send(.shortcutPressed(at: Self.now))
+            send(.shortcutPressed(at: Self.now), because: reason)
         case .released:
-            holdSeenDown = false
-            holdUpStreak = 0
-            send(.shortcutReleased(at: Self.now))
+            holdKeyPoll.released()
+            send(.shortcutReleased(at: Self.now), because: reason)
         case .interrupted:
             // ⌥E, not dictation. A recording the menu started, or text
             // that is being finished, is left alone. The key may still
             // be down, so the poll must not treat the next tick as a new press.
-            if case .recording(.hold, _) = flow.state { send(.cancelled) }
+            if case .recording(.hold, _) = flow.state { send(.cancelled, because: "interrupted, \(reason)") }
         case nil:
             break
         }
@@ -221,7 +226,7 @@ final class DictationTool: NSObject, PEATool {
     /// Nothing gets recorded: say why, and go back to idle.
     private func abort(_ message: String) {
         guard flow.state != .idle else { return }
-        send(.cancelled)
+        send(.cancelled, because: message)
         hud.flash(message)
     }
 
@@ -264,7 +269,7 @@ final class DictationTool: NSObject, PEATool {
         do {
             try capture.start(format: format)
         } catch {
-            Log.dictation.error("Could not start the microphone: \(error.localizedDescription, privacy: .public)")
+            Log.dictation.error("Could not start the microphone: \(error.localizedDescription)")
             return abort("No microphone found.")
         }
         hud.showListening()
@@ -291,7 +296,7 @@ final class DictationTool: NSObject, PEATool {
                 do {
                     try await transcriber?.finish()
                 } catch {
-                    Log.dictation.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
+                    Log.dictation.error("Transcription failed: \(error.localizedDescription)")
                 }
                 return true
             }
@@ -310,7 +315,7 @@ final class DictationTool: NSObject, PEATool {
             guard generation == recording else { return }
 
             releaseEscape()
-            Log.dictation.info("Released to text in \((ContinuousClock.now - released).formatted(), privacy: .public)")
+            Log.dictation.notice("Released to text in \((ContinuousClock.now - released).formatted())")
             if text.isEmpty {
                 hud.flash("Didn't catch that.", for: .seconds(1.5))
             } else {
@@ -368,7 +373,7 @@ final class DictationTool: NSObject, PEATool {
     }
 
     /// One poll for as long as a hold key is configured. A down edge
-    /// starts; three up samples (150 ms) release, through the tracker.
+    /// starts; an up edge (150 ms) releases, through the tracker.
     /// `.flagsChanged` is still the immediate path. Runs in `.common` so
     /// an open menu does not pause it.
     private func startHoldPoll() {
@@ -383,8 +388,7 @@ final class DictationTool: NSObject, PEATool {
     private func stopHoldPoll() {
         holdPoll?.invalidate()
         holdPoll = nil
-        holdSeenDown = false
-        holdUpStreak = 0
+        holdKeyPoll = HoldKeyPoll()
     }
 
     private func pollHoldKey() {
@@ -396,7 +400,10 @@ final class DictationTool: NSObject, PEATool {
                 keyPressesAtPress = HoldKeyMonitor.keyPresses
                 keyPressesBaselineSerial = pressSerial
             } else if HoldKeyMonitor.keyPresses != keyPressesAtPress {
-                handle(holdTracker?.otherKeyPressed())
+                handle(
+                    holdTracker?.otherKeyPressed(),
+                    because: "key presses went from \(keyPressesAtPress) to \(HoldKeyMonitor.keyPresses)"
+                )
             }
         }
 
@@ -404,22 +411,17 @@ final class DictationTool: NSObject, PEATool {
         let keyDown = HoldKey.needsKeyState(raw)
             && CGEventSource.keyState(.combinedSessionState, key: key.keyCode)
         let sample = key.pollSample(raw: raw, keyDown: keyDown)
-        if sample.isDown {
-            holdUpStreak = 0
-            if !holdSeenDown {
-                // Physical rising edge, even when other modifiers mean it
-                // is not dictation. Otherwise releasing those modifiers
-                // would look like a new press.
-                holdSeenDown = true
-                handle(holdTracker?.modifiersChanged(keyCode: sample.keyCode, flags: sample.flags))
-            }
-        } else if holdSeenDown {
-            holdUpStreak += 1
-            if holdUpStreak >= 3 {
-                holdSeenDown = false
-                holdUpStreak = 0
-                handle(holdTracker?.modifiersChanged(keyCode: key.keyCode, flags: 0))
-            }
+        let reason = "poll: flags 0x\(String(raw, radix: 16)), key state \(keyDown)"
+        switch holdKeyPoll.read(isDown: sample.isDown) {
+        case .down:
+            // Physical rising edge, even when other modifiers mean it is
+            // not dictation. Otherwise releasing those modifiers would
+            // look like a new press.
+            handle(holdTracker?.modifiersChanged(keyCode: sample.keyCode, flags: sample.flags), because: reason)
+        case .up:
+            handle(holdTracker?.modifiersChanged(keyCode: key.keyCode, flags: 0), because: reason)
+        case nil:
+            break
         }
     }
 
@@ -439,7 +441,7 @@ final class DictationTool: NSObject, PEATool {
         let held = holdTracker?.key.carbonModifiers ?? prefs.dictationShortcut.carbonModifiers
         for modifiers in Set([0, held]) {
             let token = hotKeys.registerTemporary(.code(kVK_Escape), modifiers: modifiers) { [weak self] in
-                self?.send(.cancelled)
+                self?.send(.cancelled, because: "Escape")
             }
             if let token { escapeTokens.append(token) }
         }
@@ -465,7 +467,7 @@ final class DictationTool: NSObject, PEATool {
                 format = try await transcriber.prepare()
                 status.engine = .ready
             } catch {
-                Log.dictation.error("Could not load the speech model: \(error.localizedDescription, privacy: .public)")
+                Log.dictation.error("Could not load the speech model: \(error.localizedDescription)")
                 status.engine = .unsupported
             }
         case .needsDownload: status.engine = .needsDownload
@@ -482,7 +484,7 @@ final class DictationTool: NSObject, PEATool {
                 self?.status.engine = .downloading(fraction)
             }
         } catch {
-            Log.dictation.error("Speech model download failed: \(error.localizedDescription, privacy: .public)")
+            Log.dictation.error("Speech model download failed: \(error.localizedDescription)")
         }
         status.engine = .checking
         await refreshStatus()

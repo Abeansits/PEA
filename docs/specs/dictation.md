@@ -119,6 +119,18 @@ A hold key is not a hot key Carbon can register. `HoldKeyMonitor` watches modifi
 
 Every recording has a number. A cancel raises it, and work that finishes for an older number is dropped.
 
+The same check notices a hold key whose release event went missing. It only believes "up" once it has seen that press down (`PEACore.HoldKeyPoll`): when it can't see a key the events report, it must not end the recording.
+
+## When a recording ends on its own
+
+The log says what started and ended each recording, and never what was said. It is a file, because only an admin can read the system log:
+
+```sh
+tail -20 ~/Library/Logs/PEA/dictation.log
+```
+
+It starts over at 256 KB. `discard` lines are recordings that were thrown away. The end of the line is the reason: an event, the poll, another key, Escape, or the message the panel showed.
+
 ## Test plan (on a Mac)
 
 Not gone through step by step yet.
