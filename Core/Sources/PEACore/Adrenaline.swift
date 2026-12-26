@@ -1,24 +1,40 @@
 import Foundation
 
 /// How long a keep-awake session runs. Minutes are 1...1,440.
-public enum WakeLength: Equatable, Sendable {
+public enum WakeLength: Hashable, Sendable {
     case minutes(Int)
     case indefinite
 
     public static let minimumMinutes = 1
     public static let maximumMinutes = 1440
-    /// What ⌃⌥W starts. 60 is inside the allowed range, so this is the case, not the validator.
-    public static let shortcut: WakeLength = .minutes(60)
+    public static let standard: WakeLength = .minutes(120)
+    public static let defaultChoices: [WakeLength] = WakePreset.all.map(\.length) + [.indefinite]
 
     public static func from(minutes value: Int) -> WakeLength? {
         guard (minimumMinutes...maximumMinutes).contains(value) else { return nil }
         return .minutes(value)
     }
 
-    /// A whole number of minutes, after trimming whitespace. Anything else is nil.
     public static func parse(_ text: String) -> WakeLength? {
         guard let value = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
         return from(minutes: value)
+    }
+
+    /// `120`, or `indefinite`. Saved in preferences, so don't change the format.
+    public var token: String {
+        switch self {
+        case .minutes(let minutes): String(minutes)
+        case .indefinite: "indefinite"
+        }
+    }
+
+    public static func from(token: String) -> WakeLength? {
+        token == WakeLength.indefinite.token ? .indefinite : parse(token)
+    }
+
+    public static func savedDefault(token: String?) -> WakeLength {
+        guard let length = token.flatMap(from(token:)), defaultChoices.contains(length) else { return standard }
+        return length
     }
 
     public var duration: TimeInterval? {
@@ -125,7 +141,6 @@ public enum SessionEndReason: Equatable, Sendable {
 public enum PowerGuard {
     public static let lowBatteryPercent = 20
 
-    /// Whether an active session should end.
     /// Unplug counts only when `previous` was AC and `current` is battery.
     /// A nil `previous` (the sample taken as a session starts) never counts as an unplug,
     /// so a session can start on battery.

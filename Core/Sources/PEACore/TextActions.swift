@@ -4,11 +4,9 @@ import Foundation
 import CoreGraphics
 #endif
 
-/// Something the action bar does with the selected text.
 public enum TextAction: String, CaseIterable, Sendable {
     case search, cut, copy, paste, selectAll, openLink, addToStack, uppercase, lowercase, titleCase
 
-    /// The label on the bar's button.
     public var title: String {
         switch self {
         case .cut: "Cut"
@@ -24,7 +22,6 @@ public enum TextAction: String, CaseIterable, Sendable {
         }
     }
 
-    /// The menu item's title, and the button's tooltip.
     public var menuTitle: String {
         switch self {
         case .cut: "Cut"
@@ -132,7 +129,6 @@ public enum TextCase: Sendable {
     }
 }
 
-/// The counts the bar shows next to its buttons.
 public struct TextStats: Equatable, Sendable {
     /// Runs of non-whitespace that hold at least one letter or digit. Text
     /// without spaces between words (Chinese, Japanese) counts as one word.

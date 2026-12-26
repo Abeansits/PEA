@@ -8,8 +8,7 @@ import Security
 /// Privacy: clip text and timestamps are stored in `encryptedValues`, which
 /// CloudKit encrypts end-to-end with keys from the user's iCloud Keychain —
 /// Apple can't read them. Only the record id (a random UUID) is plaintext.
-/// Pin state (`pinnedAt`, `pinChangedAt`) is encrypted the same way. Builds
-/// from before pinning leave those fields alone when they save a record.
+/// Pin state (`pinnedAt`, `pinChangedAt`) is encrypted the same way.
 @MainActor
 final class CloudSync: ObservableObject {
     enum Status: Equatable {

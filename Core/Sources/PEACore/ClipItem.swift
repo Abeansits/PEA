@@ -99,7 +99,6 @@ public struct ClipItem: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// Which item ⇧⌘V pastes next.
 public enum PasteOrder: String, Sendable {
     /// copy A, B, C → paste C, B, A
     case lastInFirstOut
@@ -107,7 +106,6 @@ public enum PasteOrder: String, Sendable {
     case firstInFirstOut
 }
 
-/// Changes that need to be pushed to iCloud.
 public struct SyncDelta: Equatable, Sendable {
     public var saved: Set<UUID> = []
     public var deleted: Set<UUID> = []

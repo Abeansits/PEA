@@ -2,15 +2,33 @@ import Foundation
 import XCTest
 @testable import PEACore
 
-final class CaffeineTests: XCTestCase {
+final class AdrenalineTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_700_000_000)
 
-    func testPresetsAndShortcutLength() {
+    func testPresets() {
         XCTAssertEqual(WakePreset.all.map(\.minutes), [15, 30, 60, 120])
-        XCTAssertEqual(WakeLength.shortcut, .minutes(60))
         for preset in WakePreset.all {
             XCTAssertEqual(WakeLength.from(minutes: preset.minutes), preset.length)
         }
+    }
+
+    func testDefaultLength() {
+        XCTAssertEqual(WakeLength.standard, .minutes(120))
+        XCTAssertEqual(WakeLength.savedDefault(token: nil), .minutes(120))
+        for choice in WakeLength.defaultChoices {
+            XCTAssertEqual(WakeLength.savedDefault(token: choice.token), choice)
+        }
+        XCTAssertEqual(WakeLength.savedDefault(token: "indefinite"), .indefinite)
+        XCTAssertEqual(WakeLength.savedDefault(token: "45"), .minutes(120))
+        XCTAssertEqual(WakeLength.savedDefault(token: "junk"), .minutes(120))
+    }
+
+    func testTokensRoundTrip() {
+        for length in [WakeLength.minutes(1), .minutes(45), .minutes(1440), .indefinite] {
+            XCTAssertEqual(WakeLength.from(token: length.token), length)
+        }
+        XCTAssertNil(WakeLength.from(token: "0"))
+        XCTAssertNil(WakeLength.from(token: ""))
     }
 
     func testMinutesBoundsAndParsing() {

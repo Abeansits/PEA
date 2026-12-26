@@ -1,7 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// The key of a global shortcut.
 enum HotKey: Equatable {
     /// Found in the current keyboard layout, so it follows Dvorak, AZERTY etc.
     case character(Character)

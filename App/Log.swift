@@ -14,8 +14,7 @@ enum Log {
     static let mouse = Logger(subsystem: "PEA", category: "mouse")
     /// Installing the No Backspace input method. The input method logs here too, never what was typed.
     static let typing = Logger(subsystem: "PEA", category: "typing")
-    /// Keep-awake failures. No clipboard text.
-    static let caffeine = Logger(subsystem: "PEA", category: "caffeine")
+    static let adrenaline = Logger(subsystem: "PEA", category: "adrenaline")
 }
 
 /// Unified logging, copied to `~/Library/Logs/PEA/<category>.log`. Only an

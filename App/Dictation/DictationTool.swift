@@ -223,7 +223,6 @@ final class DictationTool: NSObject, PEATool {
         }
     }
 
-    /// Nothing gets recorded: say why, and go back to idle.
     private func abort(_ message: String) {
         guard flow.state != .idle else { return }
         send(.cancelled, because: message)
@@ -326,7 +325,6 @@ final class DictationTool: NSObject, PEATool {
         }
     }
 
-    /// Escape, a quick tap, sleep, or something went wrong.
     private func discard() {
         generation += 1
         stopTimers()

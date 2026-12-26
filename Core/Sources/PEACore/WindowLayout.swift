@@ -4,7 +4,6 @@ import Foundation
 import CoreGraphics
 #endif
 
-/// Something a window shortcut does to the focused window.
 public enum WindowAction: String, CaseIterable, Sendable {
     case leftHalf, rightHalf, topHalf, bottomHalf
     case topLeft, topRight, bottomLeft, bottomRight

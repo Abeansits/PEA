@@ -1,8 +1,6 @@
 import Foundation
 import PEACore
 
-/// Owns the in-memory history, saves it to disk (debounced), expires old and
-/// sensitive items, and reports cloud-relevant changes through `onDelta`.
 @MainActor
 final class HistoryModel: ObservableObject {
     @Published private(set) var history: ClipHistory
@@ -77,7 +75,6 @@ final class HistoryModel: ObservableObject {
 
     func removeAllSynced() { mutate { $0.removeAllSynced(); return SyncDelta() } }
 
-    /// Everything that should exist in iCloud, for a full re-upload.
     var syncableIDs: Set<UUID> {
         Set(history.items.lazy.filter { !$0.isSensitive }.map(\.id))
     }

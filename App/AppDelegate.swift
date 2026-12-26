@@ -11,7 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         host.appDelegate = self
         setUpStatusItem()
         host.clipboard.onStatusChange = { [weak self] in self?.applyStatusAppearance() }
-        host.caffeine.onStatusChange = { [weak self] in self?.applyStatusAppearance() }
+        host.adrenaline.onStatusChange = { [weak self] in self?.applyStatusAppearance() }
         host.start()
         Updater.shared.checkOnLaunch()
         NSApp.registerForRemoteNotifications() // lets iCloud push changes to us
@@ -57,7 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appearance = host.clipboard.statusAppearance()
         statusItem?.button?.title = WakeLabel.statusItemTitle(
             clipboardTitle: appearance.title,
-            suffix: host.caffeine.menuBarSuffix()
+            suffix: host.adrenaline.menuBarSuffix()
         )
         statusItem?.button?.toolTip = appearance.toolTip
         statusItem?.button?.appearsDisabled = appearance.appearsDisabled

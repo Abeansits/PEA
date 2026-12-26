@@ -1,6 +1,5 @@
 import Foundation
 
-/// Decides what must never (or only briefly) be kept.
 public enum SecretDetector {
     /// Pasteboard markers set by password managers and other well-behaved apps
     /// (see nspasteboard.org). If any is present the copy is ignored entirely.
