@@ -236,6 +236,55 @@ public struct HoldKeyTracker: Equatable, Sendable {
     }
 }
 
+/// Turns readings of the hold key's state into down and up edges. It backs
+/// up the modifier events, which can go missing.
+///
+/// The readings can be blind to a key the events do report. So "up" only
+/// counts once a reading has seen this press down; otherwise every
+/// recording would end as soon as it began.
+public struct HoldKeyPoll: Equatable, Sendable {
+    public enum Edge: Equatable, Sendable {
+        case down
+        case up
+    }
+
+    /// One "up" reading can be wrong. This many in a row are believed.
+    public static let upReadings = 3
+
+    private var isDown = false
+    private var hasSeenDown = false
+    private var upStreak = 0
+
+    public init() {}
+
+    /// The key went down, whoever noticed.
+    public mutating func pressed() {
+        if !isDown { hasSeenDown = false }
+        isDown = true
+        upStreak = 0
+    }
+
+    /// The key came up, whoever noticed.
+    public mutating func released() {
+        self = HoldKeyPoll()
+    }
+
+    public mutating func read(isDown reading: Bool) -> Edge? {
+        if reading {
+            hasSeenDown = true
+            upStreak = 0
+            guard !isDown else { return nil }
+            isDown = true
+            return .down
+        }
+        guard isDown, hasSeenDown else { return nil }
+        upStreak += 1
+        guard upStreak >= Self.upReadings else { return nil }
+        released()
+        return .up
+    }
+}
+
 // MARK: Transcript
 
 /// Builds the text from a recognizer's results: finished pieces are kept,
