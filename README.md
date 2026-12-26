@@ -8,6 +8,7 @@ Small, private Mac tools in one menu bar app. No analytics, no accounts, no in-a
 - **[Dictation](#dictation)**: hold a shortcut, talk, let go, and the text is typed where the cursor is. Speech is turned into text on your Mac.
 - **[Caffeine](#caffeine)**: keep the Mac awake for a timer. The time left shows on the paperclip.
 - **[Mouse](#mouse)**: the back and forward side buttons work in every app, not just Chrome, without Logitech's (or anyone's) mouse software.
+- **[No Backspace](#no-backspace)**: type a line without going back to fix anything; Enter fixes the slips and sends it, on your Mac.
 
 What's next per tool is in the [roadmap](docs/ROADMAP.md).
 
@@ -107,9 +108,27 @@ Settings → Mouse sets each button to Back, Forward, Previous tab (⌃⇧⇥), 
 
 PEA catches only those three buttons, never the keyboard, left or right clicks, or scrolling. That needs the **Accessibility** permission, the same switch Windows uses. While it's missing PEA checks again every few seconds, so remapping starts as soon as you allow it. The full behavior is in the [spec](docs/specs/mouse.md).
 
+## No Backspace
+
+Switch it on in Settings → No Backspace, then type without looking back. The line sits underlined while you type:
+
+| Key | What it does |
+|---|---|
+| **↩** | fixes the slips and sends the line |
+| **⇥** | fixes without sending |
+| **esc** | keeps the line as typed |
+
+When a link or email looks mistyped, or it isn't sure, it stops first: ↩ takes what's shown, ⇥ swaps back to what you typed. ⌃Space or 🌐 switches between it and your ordinary keyboard, and so does **No Backspace** in the menu bar.
+
+- **On your Mac.** Apple's on-device language model does the fixing. No text leaves the Mac, and none is saved. It needs macOS 26 and Apple Intelligence.
+- **It's a keyboard, so it sees what you type** while it's the one in use, and only then. It stays out of password fields. It's off until you switch it on.
+- **Terminals and code editors start off**, because commands shouldn't be "fixed" and a password typed at a prompt would show. In the Rex terminal it works in Claude Code and Codex. Settings has a switch per app.
+
+It has not been used in real apps yet. The full behavior is in the [spec](docs/specs/no-backspace.md).
+
 ## Build & install
 
-Requirements: Xcode 26+ to build (Dictation compiles against the macOS 26 SDK), macOS 14+ to run (Dictation itself needs macOS 26), [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+Requirements: Xcode 26+ to build (Dictation compiles against the macOS 26 SDK), macOS 14+ to run (Dictation and No Backspace need macOS 26), [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 
 On a new Mac, check that the build tools point at Xcode: `xcode-select -p` should print a path inside `Xcode.app`. Installing Homebrew points them at the Command Line Tools instead, and then `make install` stops with "xcodebuild requires Xcode". Fix it once with:
 
@@ -170,6 +189,7 @@ Release builds talk to the CloudKit **production** environment. Before using one
 
 ```sh
 make test       # unit tests for the core logic (runs on macOS and Linux)
+make test-typing  # No Backspace's key handling, off-screen (macOS)
 make build      # signed Release build (needs Config/Local.xcconfig and a paid team)
 make install    # Release app in ~/Applications, signed with PEA Local, no iCloud
 make release NOTES="…"  # zip that app and publish a GitHub release
@@ -182,7 +202,7 @@ Layout:
 ```
 Core/           PEACore Swift package: history, stack, dedupe/merge, secret detection, search,
                 persistence, window layout geometry, text actions, dictation rules, keep-awake sessions,
-                release check, mouse button routing (pure Foundation, tested)
+                release check, mouse button routing, typing fixes (pure Foundation, tested)
 App/            menu bar, hot keys, settings window, update check
 App/Shell/      tool protocol, host, General settings
 App/Clipboard/  pasteboard monitor, paste injection, history panel, CloudKit sync
@@ -191,6 +211,8 @@ App/TextActions/ selection watcher and reader, action bar, Text Actions settings
 App/Dictation/  microphone capture, speech engine, cleanup model, panel, Dictation settings tab
 App/Caffeine/   keep-awake assertion, power-source monitor, Caffeine settings tab
 App/Mouse/      mouse button tap, Mouse settings tab
+App/NoBackspace/ input method installer, No Backspace settings tab
+InputMethod/    the No Backspace input method, an app of its own inside PEA
 Config/         Info.plist, entitlements, signing xcconfig
 docs/           roadmap, architecture, and per-tool specs
 ```
@@ -238,6 +260,13 @@ Mouse:
 - The thumb gesture button on Logitech MX mice isn't supported. It needs Logitech's own protocol.
 - No scroll settings yet (smooth scrolling, a mouse-only scroll direction).
 - No per-app rules; remapping is on or off everywhere.
+
+No Backspace:
+
+- English on a QWERTY keyboard only.
+- Apple's model gets about two in three lines with a slip or two exactly right, and far fewer when most words are off.
+- Fixing takes a few tenths of a second after Enter. After 1.5 s it lets go, and the line goes in without being sent.
+- Deleting PEA leaves the input method behind. Use Remove in Settings → No Backspace first, or delete it from `~/Library/Input Methods`.
 
 ## Roadmap
 

@@ -10,6 +10,8 @@ enum Log {
     /// Dictation timings and failures. Never what was said.
     static let dictation = Logger(subsystem: "PEA", category: "dictation")
     static let mouse = Logger(subsystem: "PEA", category: "mouse")
+    /// Installing the No Backspace input method. The input method logs here too, never what was typed.
+    static let typing = Logger(subsystem: "PEA", category: "typing")
     /// Keep-awake failures. No clipboard text.
     static let caffeine = Logger(subsystem: "PEA", category: "caffeine")
 }

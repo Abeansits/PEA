@@ -21,6 +21,9 @@ jobs:
           xcodebuild -project PEA.xcodeproj -scheme PEA -configuration Debug \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_ENTITLEMENTS= build
+      - name: Typing tests
+        # No Backspace's key handling, off-screen, with made-up fixes.
+        run: make test-typing
       - name: Install like a person does
         # make install: Release build, signed with a self-made "PEA Local"
         # identity, copied into a scratch folder. OPEN=0 skips the launch.

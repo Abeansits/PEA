@@ -1,4 +1,4 @@
-.PHONY: project build test open clean unsigned sign install release
+.PHONY: project build test test-typing open clean unsigned sign install release
 
 # Where `make install` puts the app. Override with PREFIX=/Applications.
 PREFIX ?= $(HOME)/Applications
@@ -9,6 +9,8 @@ SIGN_ID ?= PEA Local
 SIGN_KEYCHAIN ?= $(HOME)/Library/Keychains/pea-signing.keychain-db
 VERSION := $(shell sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' project.yml)
 APP := build/Build/Products/Release/PEA.app
+# The input method inside it. Signed first: signing PEA seals it.
+INPUT_METHOD := $(APP)/Contents/Resources/PEA No Backspace.app
 
 project:
 	xcodegen generate
@@ -30,6 +32,7 @@ unsigned: project
 
 sign: unsigned
 	bash scripts/ensure-signing-cert.sh
+	codesign --force --sign "$(SIGN_ID)" --keychain "$(SIGN_KEYCHAIN)" --timestamp=none "$(INPUT_METHOD)"
 	codesign --force --sign "$(SIGN_ID)" --keychain "$(SIGN_KEYCHAIN)" --timestamp=none "$(APP)"
 
 # Quits a running PEA (SIGTERM makes it save and quit normally), replaces
@@ -64,6 +67,11 @@ release: sign
 
 test:
 	cd Core && swift test
+
+# No Backspace's key handling. Nothing shows on screen.
+test-typing: project
+	xcodebuild -project PEA.xcodeproj -scheme NoBackspaceTests -derivedDataPath build \
+		CODE_SIGNING_ALLOWED=NO test
 
 clean:
 	rm -rf build Core/.build PEA.xcodeproj
