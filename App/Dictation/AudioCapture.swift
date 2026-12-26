@@ -87,7 +87,7 @@ final class AudioCapture {
                 do {
                     try self.start(format: format)
                 } catch {
-                    Log.dictation.error("Could not restart the microphone: \(error.localizedDescription, privacy: .public)")
+                    Log.dictation.error("Could not restart the microphone: \(error.localizedDescription)")
                     self.stop()
                     self.onInterruption?()
                 }

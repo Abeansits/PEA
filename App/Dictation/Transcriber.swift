@@ -113,7 +113,7 @@ final class AppleTranscriber: Transcriber {
                         onResult(String(result.text.characters), result.isFinal)
                     }
                 } catch {
-                    Log.dictation.error("Speech results ended early: \(error.localizedDescription, privacy: .public)")
+                    Log.dictation.error("Speech results ended early: \(error.localizedDescription)")
                 }
             }
             try await analyzer.start(inputSequence: audio)

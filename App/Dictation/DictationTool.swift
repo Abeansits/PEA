@@ -172,7 +172,7 @@ final class DictationTool: NSObject, PEATool {
         let before = flow.state
         let effect = flow.handle(event)
         if let effect {
-            Log.dictation.notice("\(String(describing: effect), privacy: .public): \(String(describing: event), privacy: .public) while \(String(describing: before), privacy: .public). \(reason, privacy: .public)")
+            Log.dictation.notice("\(String(describing: effect)): \(String(describing: event)) while \(String(describing: before)). \(reason)")
         }
         switch effect {
         case .startRecording: startRecording()
@@ -269,7 +269,7 @@ final class DictationTool: NSObject, PEATool {
         do {
             try capture.start(format: format)
         } catch {
-            Log.dictation.error("Could not start the microphone: \(error.localizedDescription, privacy: .public)")
+            Log.dictation.error("Could not start the microphone: \(error.localizedDescription)")
             return abort("No microphone found.")
         }
         hud.showListening()
@@ -296,7 +296,7 @@ final class DictationTool: NSObject, PEATool {
                 do {
                     try await transcriber?.finish()
                 } catch {
-                    Log.dictation.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
+                    Log.dictation.error("Transcription failed: \(error.localizedDescription)")
                 }
                 return true
             }
@@ -315,7 +315,7 @@ final class DictationTool: NSObject, PEATool {
             guard generation == recording else { return }
 
             releaseEscape()
-            Log.dictation.info("Released to text in \((ContinuousClock.now - released).formatted(), privacy: .public)")
+            Log.dictation.notice("Released to text in \((ContinuousClock.now - released).formatted())")
             if text.isEmpty {
                 hud.flash("Didn't catch that.", for: .seconds(1.5))
             } else {
@@ -467,7 +467,7 @@ final class DictationTool: NSObject, PEATool {
                 format = try await transcriber.prepare()
                 status.engine = .ready
             } catch {
-                Log.dictation.error("Could not load the speech model: \(error.localizedDescription, privacy: .public)")
+                Log.dictation.error("Could not load the speech model: \(error.localizedDescription)")
                 status.engine = .unsupported
             }
         case .needsDownload: status.engine = .needsDownload
@@ -484,7 +484,7 @@ final class DictationTool: NSObject, PEATool {
                 self?.status.engine = .downloading(fraction)
             }
         } catch {
-            Log.dictation.error("Speech model download failed: \(error.localizedDescription, privacy: .public)")
+            Log.dictation.error("Speech model download failed: \(error.localizedDescription)")
         }
         status.engine = .checking
         await refreshStatus()
