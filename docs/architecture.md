@@ -130,7 +130,7 @@ Mouse's `menuItems()`: one item, Remap Mouse Buttons, with a checkmark that foll
 
 ## Key map
 
-`App/KeyMap/KeyMapPanel.swift`. `PEAHost` owns one `KeyMapController`, not a `PEATool`. It fills a throwaway `NSMenu` through `menuNeedsUpdate(_:)` and makes its tiles from those items, so anything added to the menu shows up in the map. Choosing a tile closes the panel and sends the item's own action to its own target 0.05 s later. `KeyMap` in `PEACore` picks the keys and does the arrow movement. Behavior is in [docs/specs/key-map.md](specs/key-map.md).
+`App/KeyMap/KeyMapPanel.swift`. `PEAHost` owns one `KeyMapController`, not a `PEATool`. It fills a throwaway `NSMenu` through `menuNeedsUpdate(_:)` and makes its tiles from those items, so anything added to the menu shows up in the map. Choosing a tile closes the panel and sends the item's own action to its own target 0.05 s later. `KeyMapLayout` in `PEACore` picks the keys and does the arrow movement. Behavior is in [docs/specs/key-map.md](specs/key-map.md).
 
 `SnapPreview`, the rectangle that drag to snap draws, also shows where a window layout will land. `WindowTool.landingFrame(for:)` supplies the frame.
 

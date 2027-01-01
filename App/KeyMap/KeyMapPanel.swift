@@ -22,7 +22,7 @@ struct KeyMapEntry: Identifiable {
                 // One stray letter shouldn't be able to quit PEA.
                 && item.action != #selector(AppDelegate.quit)
         }
-        let keys = KeyMap.keys(for: shown.map(\.title))
+        let keys = KeyMapLayout.keys(for: shown.map(\.title))
         return shown.enumerated().map { index, item in
             let page = item.submenu?.items ?? []
             // A page with a single tile would only cost a keystroke.
@@ -76,9 +76,9 @@ final class KeyMapModel: ObservableObject {
         return true
     }
 
-    func move(_ direction: KeyMap.Direction) {
+    func move(_ direction: KeyMapLayout.Direction) {
         guard !entries.isEmpty else { return }
-        selection = KeyMap.move(selection, direction, count: entries.count)
+        selection = KeyMapLayout.move(selection, direction, count: entries.count)
     }
 
     func entry(for key: Character) -> KeyMapEntry? {
@@ -233,7 +233,7 @@ final class KeyMapController {
         return true
     }
 
-    private func move(_ direction: KeyMap.Direction) {
+    private func move(_ direction: KeyMapLayout.Direction) {
         model.move(direction)
         updatePreview()
     }
@@ -254,13 +254,13 @@ struct KeyMapView: View {
     private static let tileGap: CGFloat = 8
 
     static func size(for count: Int) -> CGSize {
-        let rows = CGFloat(max(1, KeyMap.rows(for: count)))
+        let rows = CGFloat(max(1, KeyMapLayout.rows(for: count)))
         let grid = rows * tileHeight + (rows - 1) * tileGap
         return CGSize(width: width, height: padding * 2 + headerHeight + headerGap + grid)
     }
 
     private var rows: [[KeyMapEntry]] {
-        let columns = KeyMap.columns(for: model.entries.count)
+        let columns = KeyMapLayout.columns(for: model.entries.count)
         return stride(from: 0, to: model.entries.count, by: columns).map {
             Array(model.entries[$0..<min($0 + columns, model.entries.count)])
         }
@@ -268,7 +268,7 @@ struct KeyMapView: View {
 
     var body: some View {
         let size = Self.size(for: model.entries.count)
-        let columns = CGFloat(KeyMap.columns(for: model.entries.count))
+        let columns = CGFloat(KeyMapLayout.columns(for: model.entries.count))
         let tileWidth = (size.width - Self.padding * 2 - Self.tileGap * (columns - 1)) / columns
         VStack(alignment: .leading, spacing: Self.headerGap) {
             HStack {

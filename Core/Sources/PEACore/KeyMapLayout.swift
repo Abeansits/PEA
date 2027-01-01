@@ -1,8 +1,8 @@
 import Foundation
 
 /// Which key runs which action in the key map, and how the arrows move
-/// through its grid.
-public enum KeyMap {
+/// through its grid. Not called `KeyMap`, because Carbon has a type by that name.
+public enum KeyMapLayout {
     /// Matched against the start of a menu title, longest first, because some
     /// titles carry live text ("Paste Next: hello", "Turn Off · 42m").
     /// A letter may repeat here as long as the two never share a page.
