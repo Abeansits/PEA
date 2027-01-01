@@ -135,10 +135,10 @@ final class WindowDragSnapper {
     }
 }
 
-/// The translucent rectangle that shows where a dropped window will go.
+/// The translucent rectangle that shows where a window will go.
 /// It never takes clicks or focus.
 @MainActor
-private final class SnapPreview {
+final class SnapPreview {
     private lazy var panel: NSPanel = {
         let panel = NSPanel(
             contentRect: .zero,

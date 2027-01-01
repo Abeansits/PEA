@@ -48,6 +48,13 @@ final class WindowManager {
         }
     }
 
+    /// Where `action` would put the focused window, for a preview. Never
+    /// prompts. Nil for Restore too.
+    func landingFrame(for action: WindowAction) -> CGRect? {
+        guard Self.isTrusted, let current = AXWindow.focused()?.frame else { return nil }
+        return WindowLayout.frame(for: action, window: current, displays: Self.displays())
+    }
+
     /// A window dragged to a screen edge was dropped there. `original` is
     /// where it was before the drag, which Restore goes back to.
     func snap(_ window: AXWindow, to target: CGRect, from original: CGRect) {

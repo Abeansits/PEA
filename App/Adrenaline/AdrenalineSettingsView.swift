@@ -11,6 +11,7 @@ struct AdrenalineSettingsView: View {
             prefs.pasteShortcut.addingOption(),
             prefs.textActionShortcut,
             prefs.dictationShortcut,
+            prefs.keyMapShortcut,
         ] + WindowShortcut.letterShortcuts
     }
 

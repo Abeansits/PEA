@@ -20,6 +20,8 @@ struct AppShortcut: Codable, Equatable {
     static let dictation = AppShortcut(key: "s", command: false, shift: false, option: true, control: true)
     /// ⌃⌥W, for "wake": a letter the window shortcuts leave free.
     static let adrenaline = AppShortcut(key: "w", command: false, shift: false, option: true, control: true)
+    /// ⌃⌥P, for PEA. Not ⌃⌥Space: macOS can use that to switch input sources.
+    static let keyMap = AppShortcut(key: "p", command: false, shift: false, option: true, control: true)
 
     var symbols: String {
         var text = ""
