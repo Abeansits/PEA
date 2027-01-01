@@ -101,6 +101,8 @@ final class KeyMapController {
     private let items: () -> [NSMenuItem]
     private let landingFrame: (NSMenuItem) -> CGRect?
     private var keyMonitor: Any?
+    /// Picked once per opening, so the map stays put between pages.
+    private var screen: NSScreen?
 
     /// `landingFrame` says where a menu item would put the focused window,
     /// in Accessibility coordinates. Nil for anything else.
@@ -132,6 +134,7 @@ final class KeyMapController {
     private func open() {
         isOpen = true
         model.reset(to: items())
+        screen = WindowManager.focusedScreen() ?? Self.screenUnderPointer()
         layOut()
         panel.makeKeyAndOrderFront(nil)
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -190,9 +193,12 @@ final class KeyMapController {
         }
     }
 
+    private static func screenUnderPointer() -> NSScreen? {
+        NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.screens.first
+    }
+
     private func layOut() {
-        // The screen with the focused window, which is where the eyes are.
-        guard let visible = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame else { return }
+        guard let visible = screen?.visibleFrame else { return }
         let size = KeyMapView.size(for: model.entries.count)
         panel.setFrame(
             NSRect(x: visible.midX - size.width / 2, y: visible.minY + 28, width: size.width, height: size.height),

@@ -55,6 +55,16 @@ final class WindowManager {
         return WindowLayout.frame(for: action, window: current, displays: Self.displays())
     }
 
+    /// The screen with the frontmost app's focused window. `NSScreen.main`
+    /// goes by PEA's own windows. Nil without the Accessibility permission.
+    static func focusedScreen() -> NSScreen? {
+        guard isTrusted, let frame = AXWindow.focused()?.frame,
+              let index = WindowLayout.displayIndex(for: frame, among: displays()),
+              NSScreen.screens.indices.contains(index)
+        else { return nil }
+        return NSScreen.screens[index]
+    }
+
     /// A window dragged to a screen edge was dropped there. `original` is
     /// where it was before the drag, which Restore goes back to.
     func snap(_ window: AXWindow, to target: CGRect, from original: CGRect) {

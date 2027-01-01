@@ -127,6 +127,17 @@ final class Preferences: ObservableObject {
         static let keyMapShortcut = "keyMapShortcut"
     }
 
+    /// PEA's other shortcuts, for a field that edits the one at `edited`.
+    func shortcuts(except edited: KeyPath<Preferences, AppShortcut>) -> [AppShortcut] {
+        let all: [KeyPath<Preferences, AppShortcut>] = [
+            \.historyShortcut, \.pasteShortcut, \.textActionShortcut,
+            \.dictationShortcut, \.adrenalineShortcut, \.keyMapShortcut,
+        ]
+        let others = all.filter { $0 != edited }.map { self[keyPath: $0] }
+        // Paste with style is the paste shortcut plus ⌥.
+        return edited == \.pasteShortcut ? others : others + [pasteShortcut.addingOption()]
+    }
+
     private func store(_ shortcut: AppShortcut, key: String) {
         defaults.set(try? JSONEncoder().encode(shortcut), forKey: key)
     }

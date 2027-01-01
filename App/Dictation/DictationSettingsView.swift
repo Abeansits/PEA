@@ -13,8 +13,7 @@ struct DictationSettingsView: View {
     @State private var modelCleanupAvailable = LanguageCleanup.isAvailable
 
     private var reserved: [AppShortcut] {
-        [prefs.historyShortcut, prefs.pasteShortcut, prefs.pasteShortcut.addingOption(), prefs.textActionShortcut, prefs.keyMapShortcut]
-            + WindowShortcut.letterShortcuts
+        prefs.shortcuts(except: \.dictationShortcut) + WindowShortcut.letterShortcuts
     }
 
     private var holdHelp: String {

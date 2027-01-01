@@ -11,14 +11,7 @@ struct GeneralSettingsView: View {
     }
 
     private var reserved: [AppShortcut] {
-        [
-            prefs.historyShortcut,
-            prefs.pasteShortcut,
-            prefs.pasteShortcut.addingOption(),
-            prefs.textActionShortcut,
-            prefs.dictationShortcut,
-            prefs.adrenalineShortcut,
-        ] + WindowShortcut.letterShortcuts
+        prefs.shortcuts(except: \.keyMapShortcut) + WindowShortcut.letterShortcuts
     }
 
     var body: some View {

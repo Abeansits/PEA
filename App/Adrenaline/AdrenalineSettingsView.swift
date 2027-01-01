@@ -5,14 +5,7 @@ struct AdrenalineSettingsView: View {
     @ObservedObject var prefs: Preferences
 
     private var reserved: [AppShortcut] {
-        [
-            prefs.historyShortcut,
-            prefs.pasteShortcut,
-            prefs.pasteShortcut.addingOption(),
-            prefs.textActionShortcut,
-            prefs.dictationShortcut,
-            prefs.keyMapShortcut,
-        ] + WindowShortcut.letterShortcuts
+        prefs.shortcuts(except: \.adrenalineShortcut) + WindowShortcut.letterShortcuts
     }
 
     var body: some View {
