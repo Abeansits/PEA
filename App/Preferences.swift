@@ -70,6 +70,8 @@ final class Preferences: ObservableObject {
     @Published var adrenalineStopsOnLowBattery: Bool { didSet { defaults.set(adrenalineStopsOnLowBattery, forKey: Key.adrenalineStopsOnLowBattery) } }
     @Published var adrenalineStopsOnUnplug: Bool { didSet { defaults.set(adrenalineStopsOnUnplug, forKey: Key.adrenalineStopsOnUnplug) } }
     @Published var checkForUpdates: Bool { didSet { defaults.set(checkForUpdates, forKey: Key.checkForUpdates) } }
+    @Published var keyMapShortcutEnabled: Bool { didSet { defaults.set(keyMapShortcutEnabled, forKey: Key.keyMapShortcutEnabled) } }
+    @Published var keyMapShortcut: AppShortcut { didSet { store(keyMapShortcut, key: Key.keyMapShortcut) } }
     @Published var isCapturingShortcut = false
     /// True once "Keep at most" was saved in this settings domain (changed
     /// in Settings). False means it's the default.
@@ -121,6 +123,19 @@ final class Preferences: ObservableObject {
         static let adrenalineStopsOnLowBattery = "adrenalineStopsOnLowBattery"
         static let adrenalineStopsOnUnplug = "adrenalineStopsOnUnplug"
         static let checkForUpdates = "checkForUpdates"
+        static let keyMapShortcutEnabled = "keyMapShortcutEnabled"
+        static let keyMapShortcut = "keyMapShortcut"
+    }
+
+    /// PEA's other shortcuts, for a field that edits the one at `edited`.
+    func shortcuts(except edited: KeyPath<Preferences, AppShortcut>) -> [AppShortcut] {
+        let all: [KeyPath<Preferences, AppShortcut>] = [
+            \.historyShortcut, \.pasteShortcut, \.textActionShortcut,
+            \.dictationShortcut, \.adrenalineShortcut, \.keyMapShortcut,
+        ]
+        let others = all.filter { $0 != edited }.map { self[keyPath: $0] }
+        // Paste with style is the paste shortcut plus ⌥.
+        return edited == \.pasteShortcut ? others : others + [pasteShortcut.addingOption()]
     }
 
     private func store(_ shortcut: AppShortcut, key: String) {
@@ -170,6 +185,7 @@ final class Preferences: ObservableObject {
             Key.adrenalineStopsOnLowBattery: false,
             Key.adrenalineStopsOnUnplug: false,
             Key.checkForUpdates: true,
+            Key.keyMapShortcutEnabled: true,
         ])
         historyLimit = defaults.integer(forKey: Key.historyLimit)
         pasteOrder = PasteOrder(rawValue: defaults.string(forKey: Key.pasteOrder) ?? "") ?? .firstInFirstOut
@@ -209,5 +225,7 @@ final class Preferences: ObservableObject {
         adrenalineStopsOnLowBattery = defaults.bool(forKey: Key.adrenalineStopsOnLowBattery)
         adrenalineStopsOnUnplug = defaults.bool(forKey: Key.adrenalineStopsOnUnplug)
         checkForUpdates = defaults.bool(forKey: Key.checkForUpdates)
+        keyMapShortcutEnabled = defaults.bool(forKey: Key.keyMapShortcutEnabled)
+        keyMapShortcut = Self.loadShortcut(Key.keyMapShortcut, from: defaults, fallback: .keyMap)
     }
 }

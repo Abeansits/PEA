@@ -9,7 +9,15 @@ Small, private Mac tools in one menu bar app. No analytics, no accounts, no in-a
 - **[Adrenaline](#adrenaline)**: keep the Mac awake for a timer. The time left shows on the paperclip.
 - **[Mouse](#mouse)**: the back and forward side buttons work in every app, not just Chrome, without Logitech's (or anyone's) mouse software.
 
+**⌃⌥P** opens the [key map](#key-map): every action below, one key each.
+
 What's next per tool is in the [roadmap](docs/ROADMAP.md).
+
+## Key map
+
+Press **⌃⌥P** and a panel shows everything in the PEA menu with one key for each. Press the key: **H** opens history, **V** pastes the next item, **M** opens the window layouts and then **U** puts the window top left. A tool with a single action runs it straight away. Arrows and ↩ work too, and going through the window layouts previews where the window will land. Esc goes back, then closes.
+
+Settings → General changes the shortcut or switches it off. The only thing missing from the map is Quit. The full behavior is in the [spec](docs/specs/key-map.md).
 
 ## Clipboard
 
@@ -185,6 +193,7 @@ Core/           PEACore Swift package: history, stack, dedupe/merge, secret dete
                 release check, mouse button routing (pure Foundation, tested)
 App/            menu bar, hot keys, settings window, update check
 App/Shell/      tool protocol, host, General settings
+App/KeyMap/     the ⌃⌥P key map
 App/Clipboard/  pasteboard monitor, paste injection, history panel, CloudKit sync
 App/Windows/    Accessibility window mover, window shortcuts, Windows settings tab
 App/TextActions/ selection watcher and reader, action bar, Text Actions settings tab

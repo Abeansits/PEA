@@ -10,8 +10,21 @@ struct GeneralSettingsView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
     }
 
+    private var reserved: [AppShortcut] {
+        prefs.shortcuts(except: \.keyMapShortcut) + WindowShortcut.letterShortcuts
+    }
+
     var body: some View {
         Form {
+            Section {
+                Toggle("Key map shortcut", isOn: $prefs.keyMapShortcutEnabled)
+                ShortcutField(title: "Show the key map", shortcut: $prefs.keyMapShortcut, reserved: reserved) {
+                    prefs.isCapturingShortcut = $0
+                }
+            } footer: {
+                Text("Shows everything in the PEA menu with one key for each. Press that key, or use the arrows and ↩.")
+                    .foregroundStyle(.secondary)
+            }
             Section {
                 Toggle("Launch at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in
@@ -45,6 +58,6 @@ struct GeneralSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 520, height: 420)
+        .frame(width: 520, height: 540)
     }
 }

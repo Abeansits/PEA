@@ -12,6 +12,16 @@ final class PEAHost: NSObject, NSMenuDelegate {
     let tools: [any PEATool]
     let hotKeys = HotKeyCenter()
 
+    private lazy var keyMap = KeyMapController(
+        prefs: prefs,
+        items: { [weak self] in
+            let menu = NSMenu()
+            self?.menuNeedsUpdate(menu)
+            return menu.items
+        },
+        landingFrame: { [weak self] in self?.windows.landingFrame(for: $0) }
+    )
+
     private let prefs: Preferences
     private var cancellables: Set<AnyCancellable> = []
     weak var appDelegate: AppDelegate?
@@ -42,6 +52,7 @@ final class PEAHost: NSObject, NSMenuDelegate {
         dictation.start()
         adrenaline.start()
         mouse.start()
+        keyMap.onOpenChange = { [weak self] in self?.bindHotKeys() }
         bindHotKeys()
         observePreferences()
     }
@@ -58,16 +69,24 @@ final class PEAHost: NSObject, NSMenuDelegate {
 
     /// Installed in tool-list order, so on shared keys Clipboard beats
     /// Windows, both beat Text Actions, all three beat Dictation, all
-    /// four beat Adrenaline, and all five beat Mouse.
+    /// four beat Adrenaline, and all five beat Mouse. The key map comes last.
     private func bindHotKeys() {
         hotKeys.unregisterAll()
         guard !prefs.isCapturingShortcut else { return }
+        // ⌃⌥ is often still down when the next key lands. With the other
+        // shortcuts installed, ⌃⌥P then D would be Left Third, not Dictation.
+        guard !keyMap.isOpen else { return }
         clipboard.installHotKeys(into: hotKeys)
         windows.installHotKeys(into: hotKeys)
         textActions.installHotKeys(into: hotKeys)
         dictation.installHotKeys(into: hotKeys)
         adrenaline.installHotKeys(into: hotKeys)
         mouse.installHotKeys(into: hotKeys)
+        guard prefs.keyMapShortcutEnabled else { return }
+        let shortcut = prefs.keyMapShortcut
+        hotKeys.register(shortcut.character, modifiers: shortcut.carbonModifiers) { [weak self] in
+            self?.keyMap.toggle()
+        }
     }
 
     private func observePreferences() {

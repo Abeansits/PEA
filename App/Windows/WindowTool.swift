@@ -61,8 +61,18 @@ final class WindowTool: NSObject, PEATool {
         return items
     }
 
+    /// Nil for another tool's item.
+    func landingFrame(for item: NSMenuItem) -> CGRect? {
+        guard item.target === self, let action = Self.action(of: item) else { return nil }
+        return windows.landingFrame(for: action)
+    }
+
+    private static func action(of item: NSMenuItem) -> WindowAction? {
+        (item.representedObject as? String).flatMap(WindowAction.init(rawValue:))
+    }
+
     @objc private func moveWindow(_ sender: NSMenuItem) {
-        guard let action = (sender.representedObject as? String).flatMap(WindowAction.init(rawValue:)) else { return }
+        guard let action = Self.action(of: sender) else { return }
         windows.perform(action)
     }
 }

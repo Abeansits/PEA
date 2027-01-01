@@ -83,7 +83,7 @@ What the host does:
 - `start()` calls `clipboard.start()`, then `windows.start()` (which starts the window drag watcher while `windowDragSnapEnabled` is on), then `textActions.start()` (which starts the mouse-selection watcher while `textActionsShowOnSelect` is on), then `dictation.start()` (which loads the speech model when macOS already has it), then `adrenaline.start()` (which only starts watching the power source; it does not begin a session), then `mouse.start()` (which installs the button tap while `mouseButtonsEnabled` is on), then `bindHotKeys()`, then starts observing preferences.
 - `prepareForTermination()` calls `adrenaline.prepareForTermination()` (release the assertion), then `dictation.prepareForTermination()` (cancel a recording), then `clipboard.prepareForTermination()`. Windows has nothing to save.
 - `handleRemoteNotification()` calls `clipboard.handleRemoteNotification()` only.
-- `bindHotKeys()` is the only caller of `hotKeys.unregisterAll()`. If `prefs.isCapturingShortcut` is true, it returns after that. Otherwise it calls `clipboard.installHotKeys(into:)`, then `windows.installHotKeys(into:)`, then `textActions.installHotKeys(into:)`, then `dictation.installHotKeys(into:)`, then `adrenaline.installHotKeys(into:)`, then `mouse.installHotKeys(into:)`, which registers nothing.
+- `bindHotKeys()` is the only caller of `hotKeys.unregisterAll()`. If `prefs.isCapturingShortcut` is true, it returns after that. Otherwise it calls `clipboard.installHotKeys(into:)`, then `windows.installHotKeys(into:)`, then `textActions.installHotKeys(into:)`, then `dictation.installHotKeys(into:)`, then `adrenaline.installHotKeys(into:)`, then `mouse.installHotKeys(into:)`, which registers nothing, then registers `keyMapShortcut` when `keyMapShortcutEnabled` is on. While the key map is open it registers nothing; the panel handles that shortcut itself.
 - `menuNeedsUpdate(_:)` rebuilds the status menu. `AppDelegate` sets the status item's menu delegate to the host.
 
 `HotKeyCenter.unregisterAll()` does not reset `nextID`. `reregisterAll()` installs in sorted id order, so the first `register` after each `unregisterAll` keeps the lower id. Carbon `RegisterEventHotKey` gives the first registration the key. Tools are installed in tool-list order for that reason: on shared keys Clipboard beats Windows, both beat Text Actions, all three beat Dictation, and all four beat Adrenaline. Tools register only their own keys. `ShortcutField` takes a `reserved` list and beeps at a shortcut another PEA shortcut holds, so the overlap takes effort.
@@ -127,6 +127,12 @@ Text Actions' `menuItems()`: Show Actions for Selection (`keyEquivalent` from `t
 Adrenaline's `menuItems()`: 15 Minutes, 30 Minutes, 1 Hour, 2 Hours, Custom Duration…, Until I Turn It Off, a separator, then Turn Off. The active length is checked. Turn Off is enabled only while a session is on, and its title includes the time left. The shortcut's key equivalent sits on the default duration (`adrenalineDefaultLength`) when nothing is running and on Turn Off when a session is on. It is `""` when `adrenalineShortcutsEnabled` is false. The modifier mask is always assigned. Picking a duration replaces the session. The shortcut starts the default duration, or ends the session.
 
 Mouse's `menuItems()`: one item, Remap Mouse Buttons, with a checkmark that follows `mouseButtonsEnabled`. Choosing it toggles that preference.
+
+## Key map
+
+`App/KeyMap/KeyMapPanel.swift`. `PEAHost` owns one `KeyMapController`, not a `PEATool`. It fills a throwaway `NSMenu` through `menuNeedsUpdate(_:)` and makes its tiles from those items, so anything added to the menu shows up in the map. Choosing a tile closes the panel and sends the item's own action to its own target 0.05 s later. `KeyMapLayout` in `PEACore` picks the keys and does the arrow movement. Behavior is in [docs/specs/key-map.md](specs/key-map.md).
+
+`SnapPreview`, the rectangle that drag to snap draws, also shows where a window layout will land. `WindowTool.landingFrame(for:)` supplies the frame.
 
 ## Status item
 
@@ -194,6 +200,8 @@ Adrenaline adds `adrenalineShortcutsEnabled` (default `true`), `adrenalineShortc
 `checkForUpdates` (default `true`) is General's "Check for updates on launch" switch. It is not a shortcut switch. The install itself lives in `App/Updater.swift`: it downloads `PEA-<version>.zip`, runs `codesign -v`, and replaces the running app only when the new certificate chain matches. A copy under `DerivedData` or `build`, or a folder that is not writable, opens the release page instead. Quit still goes through `NSApp.terminate`, so history is saved before the swap.
 
 Mouse adds `mouseButtonsEnabled` (default `true`: install the button tap) and `mouseMiddleButtonAction`, `mouseBackButtonAction`, `mouseForwardButtonAction` (`MouseButtonAction` raw values, defaulting to each `MouseButton.defaultAction`).
+
+`keyMapShortcutEnabled` (default `true`) and `keyMapShortcut` (default `.keyMap` = ⌃⌥P) are in General.
 
 Every tool with shortcuts has its own shortcut switch: `clipboardShortcutsEnabled`, `windowShortcutsEnabled`, `textActionShortcutsEnabled`, `dictationShortcutsEnabled`, and `adrenalineShortcutsEnabled`. Mouse has no shortcuts; `mouseButtonsEnabled` is its on switch and follows the same pattern. Each is a `@Published` bool whose `didSet` writes it, registered with a default of `true` and read in `init` with `defaults.bool(forKey:)`. A new key follows the same pattern, so a settings domain that predates it gets the default. Do not rename existing keys; that would reset them. Pause recording (`recordingPaused`) is not a shortcut switch.
 
